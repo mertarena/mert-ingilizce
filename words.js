@@ -11007,4 +11007,4 @@ window.KELIMELER = [
 {en:'vegetable', tr:'sebze'},
 {en:'mushroom', tr:'mantar'},
 {en:'herb', tr:'ot'},
-{en:'spice', tr:'baharat'}
+{en:'spice', tr:'baharat'} ];
