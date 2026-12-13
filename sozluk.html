@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sözlük - Mert ile İngilizce</title>
+<title>Sözlük</title>
 <style>
 body{font-family:sans-serif;background:#0f172a;color:white;padding:16px}
-a{color:#7dd3fc} input{width:100%;padding:14px;font-size:18px;border-radius:12px;border:none}
+a{color:#7dd3fc} input{width:100%;padding:14px;font-size:18px;border-radius:12px;border:none;box-sizing:border-box}
 button{width:100%;padding:14px;margin-top:10px;font-size:18px;border-radius:12px;border:none;background:#22c55e;font-weight:bold}
 .card{background:white;color:black;padding:14px;border-radius:12px;margin-top:12px}
-small{color:#666}
+.en{font-size:22px;font-weight:bold} .tr{font-size:18px;color:#166534} .def{color:#555;margin-top:6px}
 </style>
 </head>
 <body>
 <a href="index.html">← Ana Sayfa</a>
 <h1>📖 Sözlük</h1>
-<p>words.js içinden arar. Örn: foot, ball</p>
+<p>Sadece İngilizce kelimeye bakar. Örn: foot, ball, top</p>
 <input id="q" placeholder="Kelime yaz: foot">
 <button onclick="ara()">ARA</button>
 <div id="sonuc"></div>
@@ -25,14 +25,15 @@ function ara(){
   var q=document.getElementById('q').value.toLowerCase().trim();
   var box=document.getElementById('sonuc');
   if(!q){box.innerHTML='Kelime yaz';return;}
-  var liste = window.WORDS || window.words || WORDS || [];
-  if(!liste.length){box.innerHTML='<div class=card>words.js bulunamadı / boş</div>';return;}
-  var bul = liste.filter(function(w){
-    return JSON.stringify(w).toLowerCase().includes(q);
-  });
+  var liste = window.WORDS || window.words || [];
+  if(!liste.length){box.innerHTML='words.js boş';return;}
+  var tam = liste.filter(function(w){return (w.en||'').toLowerCase()===q;});
+  var bas = liste.filter(function(w){return (w.en||'').toLowerCase().startsWith(q) && (w.en||'').toLowerCase()!==q;});
+  var ic = liste.filter(function(w){return (w.en||'').toLowerCase().includes(q) && !(w.en||'').toLowerCase().startsWith(q);});
+  var bul = tam.concat(bas).concat(ic);
   if(!bul.length){box.innerHTML='<div class=card>Bulunamadı: '+q+'</div>';return;}
   box.innerHTML = bul.slice(0,20).map(function(w){
-    return '<div class=card><b>'+JSON.stringify(w)+'</b></div>';
+    return '<div class=card><div class=en>'+w.en+'</div><div class=tr>'+(w.tr||'')+'</div><div class=def>'+(w.enDef||'')+'</div></div>';
   }).join('');
 }
 document.getElementById('q').addEventListener('keydown',function(e){if(e.key==='Enter')ara();});
