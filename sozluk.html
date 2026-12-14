@@ -1,42 +1,275 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sözlük</title>
-<style>
-body{font-family:sans-serif;background:#0f172a;color:white;padding:16px}
-a{color:#7dd3fc} input{width:100%;padding:14px;font-size:18px;border-radius:12px;border:none;box-sizing:border-box}
-button{width:100%;padding:14px;margin-top:10px;font-size:18px;border-radius:12px;border:none;background:#22c55e;font-weight:bold}
-.card{background:white;color:black;padding:14px;border-radius:12px;margin-top:12px}
-.en{font-size:22px;font-weight:bold} .tr{font-size:18px;color:#166534} .def{color:#555;margin-top:6px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3 Yönlü Sözlük - Mert ile İngilizce</title>
+  <meta name="description" content="TR-ENG, ENG-TR ve ENG-ENG 3 yönlü akıllı İngilizce sözlük">
+  <meta name="theme-color" content="#6C5CE7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mert İng">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <style>
+    body{font-family:sans-serif;background:#0f172a;color:#fff;padding:16px;max-width:760px;margin:0 auto;padding-bottom:64px}
+    .ust-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    .geri-btn{display:inline-block;background:#1e293b;color:#7dd3fc;border:2px solid #334155;padding:10px 16px;border-radius:12px;text-decoration:none;font-weight:bold}
+    .mod-bar{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+    .mod-btn{flex:1;min-width:110px;padding:11px;border:2px solid #334155;border-radius:12px;background:#1e293b;color:#e2e8f0;font-weight:bold;cursor:pointer;font-size:15px}
+    .mod-btn.on{background:#22c55e;color:#0f172a;border-color:#86efac}
+    input{width:100%;padding:14px;font-size:18px;border-radius:12px;border:none;box-sizing:border-box}
+    .row-btn{display:flex;gap:8px;margin-top:10px}
+    .btn{flex:1;padding:13px;font-size:16px;border-radius:12px;border:none;background:#22c55e;color:#0f172a;font-weight:bold;cursor:pointer}
+    .btn.ai{background:#6C5CE7;color:#fff}
+    .card{background:#fff;color:#0f172a;padding:15px;border-radius:14px;margin-top:12px}
+    .en{font-size:21px;font-weight:bold;color:#4f46e5}
+    .tr{font-size:17px;color:#166534;font-weight:bold;margin-top:4px}
+    .def{color:#334155;margin-top:6px;line-height:1.45}
+    .meta{font-size:13px;color:#475569;margin-top:6px}
+    .mini-btn{border:0;border-radius:8px;padding:6px 12px;font-weight:bold;cursor:pointer;background:#6C5CE7;color:#fff}
+    .mini-btn.dark{background:#0f172a}
+    #offlineSozluk{display:none;background:#f59e0b;color:#0f172a;font-weight:bold;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:13px}
+  </style>
 </head>
 <body>
-<a href="javascript:history.back()">← Ana Sayfa</a>
-<h1>📖 Sözlük</h1>
-<p>Sadece İngilizce kelimeye bakar. Örn: foot, ball, top</p>
-<input id="q" placeholder="Kelime yaz: foot">
-<button onclick="ara()">ARA</button>
-<div id="sonuc"></div>
-<script src="words.js"></script>
-<script>
-function ara(){
-  var q=document.getElementById('q').value.toLowerCase().trim();
-  var box=document.getElementById('sonuc');
-  if(!q){box.innerHTML='Kelime yaz';return;}
-  var liste = window.KELIMELER || window.WORDS || window.words || [];
-  if(!liste.length){box.innerHTML='words.js boş';return;}
-  var tam = liste.filter(function(w){return (w.en||'').toLowerCase()===q;});
-  var bas = liste.filter(function(w){return (w.en||'').toLowerCase().startsWith(q) && (w.en||'').toLowerCase()!==q;});
-  var ic = liste.filter(function(w){return (w.en||'').toLowerCase().includes(q) && !(w.en||'').toLowerCase().startsWith(q);});
-  var bul = tam.concat(bas).concat(ic);
-  if(!bul.length){box.innerHTML='<div class=card>Bulunamadı: '+q+'</div>';return;}
-  box.innerHTML = bul.slice(0,20).map(function(w){
-    return '<div class=card><div class=en>'+w.en+'</div><div class=tr>'+(w.tr||'')+'</div><div class=def>'+(w.enDef||'')+'</div></div>';
-  }).join('');
-}
-document.getElementById('q').addEventListener('keydown',function(e){if(e.key==='Enter')ara();});
-</script>
+  <div id="offlineSozluk">📡 Çevrimdışı Mod — Yerel 5.150+ kelimelik sözlük çalışıyor.</div>
+
+  <div class="ust-bar">
+    <a class="geri-btn" href="index.html">← Ana Uygulamaya Dön</a>
+    <span id="kelimeSayisi" style="color:#94a3b8;font-size:13px;font-weight:bold"></span>
+  </div>
+
+  <h1 style="margin:6px 0">📖 3 Yönlü Akıllı Sözlük</h1>
+  <p id="modBilgi" style="color:#94a3b8;margin-top:4px">Tekrarsız 5.150+ benzersiz kelime + Yapay Zeka detaylı çeviri ve İngilizce-İngilizce tanım</p>
+
+  <div class="mod-bar">
+    <button type="button" class="mod-btn" id="m-tr-eng" onclick="modSec('tr-eng')">🇹🇷 TR → 🇬🇧 ENG</button>
+    <button type="button" class="mod-btn" id="m-eng-tr" onclick="modSec('eng-tr')">🇬🇧 ENG → 🇹🇷 TR</button>
+    <button type="button" class="mod-btn" id="m-eng-eng" onclick="modSec('eng-eng')">📘 ENG → ENG</button>
+  </div>
+
+  <input id="q" placeholder="Kelime yaz: foot, ayak, başarı, resilient...">
+  <div class="row-btn">
+    <button class="btn" type="button" onclick="ara()">🔍 Sözlükte Ara</button>
+    <button class="btn ai" type="button" onclick="aiAra()">✨ AI Detaylı Çeviri</button>
+  </div>
+
+  <div id="aiSonuc"></div>
+  <div id="sonuc"></div>
+
+  <script src="words.js"></script>
+  <script>
+    var aktifMod = 'eng-tr';
+    try {
+      var saved = localStorage.getItem('mrt_mod');
+      if (saved && ['tr-eng', 'eng-tr', 'eng-eng'].indexOf(saved) !== -1) aktifMod = saved;
+    } catch (e) {}
+
+    function escHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normTr(str) {
+      return String(str || '')
+        .toLocaleLowerCase('tr-TR')
+        .replace(/ı/g, 'i')
+        .replace(/ş/g, 's')
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c')
+        .replace(/â/g, 'a')
+        .replace(/î/g, 'i')
+        .replace(/û/g, 'u')
+        .trim();
+    }
+
+    function tekillestir(arr) {
+      var seen = {};
+      return arr.filter(function (w) {
+        var key = String(w && w.en || '').trim().toLowerCase();
+        if (!key || seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+    }
+
+    function modSec(m) {
+      aktifMod = m;
+      try { localStorage.setItem('mrt_mod', m); } catch (e) {}
+      ['tr-eng', 'eng-tr', 'eng-eng'].forEach(function (k) {
+        var b = document.getElementById('m-' + k);
+        if (b) b.classList.toggle('on', k === m);
+      });
+      var bilgi = document.getElementById('modBilgi');
+      var inp = document.getElementById('q');
+      if (m === 'tr-eng') {
+        bilgi.innerText = 'Aktif Yön: Türkçe → İngilizce (Türkçe kelime yazıp İngilizce karşılığını bul)';
+        inp.placeholder = 'Türkçe kelime yaz (örn: ayak, başarı, dayanıklı)...';
+      } else if (m === 'eng-tr') {
+        bilgi.innerText = 'Aktif Yön: İngilizce → Türkçe (İngilizce kelime yazıp Türkçe anlamını bul)';
+        inp.placeholder = 'İngilizce kelime yaz (örn: foot, mitigate, resilient)...';
+      } else {
+        bilgi.innerText = 'Aktif Yön: İngilizce → İngilizce (English definition, synonyms & examples)';
+        inp.placeholder = 'Write an English word (e.g. foot, ubiquitous, resilient)...';
+      }
+      if (inp.value.trim()) ara();
+    }
+
+    var aktifAudio = null;
+    async function dinle(metin) {
+      if (!metin) return;
+      if (aktifAudio) { try { aktifAudio.pause(); } catch (e) {} }
+      try {
+        var res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: String(metin).slice(0, 400), slow: false })
+        });
+        if (!res.ok) throw new Error('TTS');
+        var data = await res.json();
+        if (!data.audioBase64) throw new Error('Empty');
+        aktifAudio = new Audio('data:' + (data.mimeType || 'audio/wav') + ';base64,' + data.audioBase64);
+        await aktifAudio.play();
+      } catch (e) {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(metin);
+          u.lang = 'en-US';
+          window.speechSynthesis.speak(u);
+        }
+      }
+    }
+
+    function ara() {
+      var rawVal = document.getElementById('q').value.trim();
+      var q = rawVal.toLowerCase();
+      var qNorm = normTr(rawVal);
+      var box = document.getElementById('sonuc');
+      document.getElementById('aiSonuc').innerHTML = '';
+      if (!q) { box.innerHTML = ''; return; }
+      var liste = window.KELIMELER || window.WORDS || window.words || [];
+      if (!liste.length) { box.innerHTML = '<div class="card">Kelime listesi yüklenemedi.</div>'; return; }
+
+      var bul = [];
+      if (aktifMod === 'tr-eng') {
+        var trTam = liste.filter(function (w) {
+          var trParts = normTr(w.tr || '').split(/\s*,\s*/);
+          return trParts.indexOf(qNorm) !== -1;
+        });
+        var trBas = liste.filter(function (w) {
+          var nt = normTr(w.tr || '');
+          return nt.indexOf(qNorm) === 0 && trTam.indexOf(w) === -1;
+        });
+        var trIc = liste.filter(function (w) {
+          var nt = normTr(w.tr || '');
+          return nt.indexOf(qNorm) !== -1 && nt.indexOf(qNorm) !== 0 && trTam.indexOf(w) === -1;
+        });
+        bul = tekillestir(trTam.concat(trBas).concat(trIc));
+      } else {
+        var tam = liste.filter(function (w) { return (w.en || '').toLowerCase() === q; });
+        var bas = liste.filter(function (w) { return (w.en || '').toLowerCase().indexOf(q) === 0 && (w.en || '').toLowerCase() !== q; });
+        var ic = liste.filter(function (w) {
+          var enL = (w.en || '').toLowerCase();
+          var defL = (w.enDef || '').toLowerCase();
+          return enL.indexOf(q) !== 0 && (enL.indexOf(q) !== -1 || defL.indexOf(q) !== -1);
+        });
+        bul = tekillestir(tam.concat(bas).concat(ic));
+      }
+
+      if (!bul.length) {
+        box.innerHTML = '<div class="card">Yerel listede bulunamadı: <b>' + escHtml(rawVal) + '</b><br><small>AI ile detaylı çeviri ve tanım getiriliyor...</small></div>';
+        aiAra(rawVal);
+        return;
+      }
+
+      // In ENG -> ENG mode, if top match has no offline enDef yet, fetch AI English definition automatically!
+      if (aktifMod === 'eng-eng' && bul[0] && !bul[0].enDef) {
+        aiAra(bul[0].en);
+      }
+
+      box.innerHTML = bul.slice(0, 24).map(function (w) {
+        var baslik = aktifMod === 'tr-eng'
+          ? '<div class="tr">🇹🇷 ' + escHtml(w.tr || '') + '</div><div class="en">🇬🇧 ' + escHtml(w.en) + '</div>'
+          : (aktifMod === 'eng-eng'
+              ? '<div class="en">📘 ' + escHtml(w.en) + '</div><div class="def">' + escHtml(w.enDef || 'İngilizce tanım yukarıda AI Sözlükten getiriliyor...') + '</div><div class="meta">🇹🇷 ' + escHtml(w.tr || '') + '</div>'
+              : '<div class="en">🇬🇧 ' + escHtml(w.en) + '</div><div class="tr">🇹🇷 ' + escHtml(w.tr || '') + '</div>' + (w.enDef ? '<div class="def">' + escHtml(w.enDef) + '</div>' : ''));
+
+        return '<div class="card" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+          '<div style="flex:1">' + baslik + '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px">' +
+            '<button type="button" class="mini-btn" data-speak="' + escHtml(w.en) + '" onclick="dinle(this.getAttribute(\'data-speak\'))">🔊 Dinle</button>' +
+            '<button type="button" class="mini-btn dark" data-query="' + escHtml(w.en) + '" onclick="aiAra(this.getAttribute(\'data-query\'))">✨ AI</button>' +
+          '</div>' +
+          '</div>';
+      }).join('');
+    }
+
+    async function aiAra(overrideQ) {
+      var raw = overrideQ != null ? overrideQ : document.getElementById('q').value;
+      var q = String(raw || '').trim();
+      var aiBox = document.getElementById('aiSonuc');
+      if (!q) {
+        aiBox.innerHTML = '<div class="card">Lütfen aranacak kelimeyi yazın.</div>';
+        return;
+      }
+      aiBox.innerHTML = '<div class="card" style="background:#fef3c7">✨ AI Sözlük analiz ediyor (' + escHtml(aktifMod.toUpperCase()) + ')...</div>';
+
+      try {
+        var res = await fetch('/api/sozluk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q, mode: aktifMod })
+        });
+        var data = await res.json();
+        if (!res.ok) {
+          aiBox.innerHTML = '<div class="card" style="color:#b91c1c">⚠️ ' + escHtml(data.error || 'AI sözlük hatası') + '</div>';
+          return;
+        }
+        aiBox.innerHTML = '<div class="card" style="border:3px solid #6C5CE7;background:#f8f7ff">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center">' +
+            '<div class="en">' + escHtml(data.en) + ' <small style="color:#64748b;font-size:14px">(' + escHtml(data.partOfSpeech || '') + ')</small></div>' +
+            '<button type="button" class="mini-btn" data-speak="' + escHtml(data.en) + '" onclick="dinle(this.getAttribute(\'data-speak\'))">🔊 Dinle</button>' +
+          '</div>' +
+          '<div class="tr">🇹🇷 ' + escHtml(data.tr) + '</div>' +
+          '<div class="def"><b>📘 ENG-ENG:</b> ' + escHtml(data.enDef) + '</div>' +
+          '<div class="meta"><b>Eş Anlam:</b> ' + escHtml(data.synonyms || '-') + ' | <b>Zıt Anlam:</b> ' + escHtml(data.antonyms || '-') + '</div>' +
+          (data.exampleEn ? '<div class="def" style="background:#fff;padding:8px;border-radius:8px;margin-top:8px"><i>"' + escHtml(data.exampleEn) + '"</i><br><small>' + escHtml(data.exampleTr || '') + '</small></div>' : '') +
+          '</div>';
+      } catch (err) {
+        aiBox.innerHTML = '<div class="card" style="color:#b91c1c">⚠️ Çevrimdışısın veya sunucuya ulaşılamadı.</div>';
+      }
+    }
+
+    function updateOfflineBar() {
+      var el = document.getElementById('offlineSozluk');
+      if (el) el.style.display = navigator.onLine ? 'none' : 'block';
+    }
+    window.addEventListener('online', updateOfflineBar);
+    window.addEventListener('offline', updateOfflineBar);
+    updateOfflineBar();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    }
+
+    var sayEl = document.getElementById('kelimeSayisi');
+    if (sayEl && Array.isArray(window.KELIMELER)) {
+      sayEl.innerText = window.KELIMELER.length.toLocaleString('tr-TR') + ' Benzersiz Kelime';
+    }
+
+    document.getElementById('q').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') ara();
+    });
+    modSec(aktifMod);
+  </script>
 </body>
 </html>

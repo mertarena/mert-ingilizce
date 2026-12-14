@@ -1,0 +1,840 @@
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { promisify } from 'util';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, Type } from '@google/genai';
+
+const scryptAsync = promisify(crypto.scrypt);
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.set('trust proxy', 1);
+const PORT = 3000;
+const HOST = '0.0.0.0';
+
+app.use(express.json({ limit: '12mb' }));
+
+const geminiApiKey = process.env.GEMINI_API_KEY || '';
+
+const ai = new GoogleGenAI({
+  apiKey: geminiApiKey,
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
+// Dedicated v1beta client for Gemini 3.8 TTS (speechMetadata / speechConfig)
+const ttsAi = new GoogleGenAI({
+  apiKey: geminiApiKey,
+  apiVersion: 'v1beta',
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
+const ttsCache = new Map();
+const TTS_CACHE_MAX = 120;
+
+function ensureGeminiConfigured(res) {
+  if (!process.env.GEMINI_API_KEY) {
+    res.status(503).json({
+      error: 'GEMINI_API_KEY yapilandirilmamis. Settings > Secrets panelinden API anahtarini kontrol edin.',
+    });
+    return false;
+  }
+  return true;
+}
+
+function formatGeminiError(err) {
+  const msg = err?.message || 'Bilinmeyen AI hatasi';
+  if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || err?.status === 403) {
+    return { status: 403, error: 'API anahtari gecersiz veya yetkisiz. Settings > Secrets panelini kontrol edin.' };
+  }
+  if (msg.includes('RESOURCE_EXHAUSTED') || err?.status === 429) {
+    return { status: 429, error: 'AI istek limiti asildi. Lutfen biraz bekleyip tekrar deneyin.' };
+  }
+  return { status: 500, error: `AI servisi hatasi: ${msg}` };
+}
+
+// ---- Persistent Server Auth (scrypt + HMAC tokens + single-admin recovery key) & Invites ----
+const DATA_DIR = path.join(__dirname, '.data');
+const AUTH_STORE_PATH = path.join(DATA_DIR, 'auth-store.json');
+const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+function loadAuthStore() {
+  try {
+    if (fs.existsSync(AUTH_STORE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(AUTH_STORE_PATH, 'utf8'));
+      return {
+        sessionSecret: typeof parsed.sessionSecret === 'string' && parsed.sessionSecret.length >= 32
+          ? parsed.sessionSecret
+          : crypto.randomBytes(32).toString('hex'),
+        adminHash: typeof parsed.adminHash === 'string' ? parsed.adminHash : '',
+        recoveryHash: typeof parsed.recoveryHash === 'string' ? parsed.recoveryHash : '',
+        invites: Array.isArray(parsed.invites) ? parsed.invites : [],
+      };
+    }
+  } catch (err) {
+    console.error('[AuthStore Load Error]', err.message);
+  }
+  return {
+    sessionSecret: crypto.randomBytes(32).toString('hex'),
+    adminHash: '',
+    recoveryHash: '',
+    invites: [],
+  };
+}
+
+const authStore = loadAuthStore();
+
+function saveAuthStore() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(AUTH_STORE_PATH, JSON.stringify(authStore, null, 2), { mode: 0o600 });
+  } catch (err) {
+    console.error('[AuthStore Save Error]', err.message);
+  }
+}
+
+saveAuthStore();
+
+const SESSION_SECRET = process.env.SESSION_SECRET || authStore.sessionSecret;
+const authRateMap = new Map(); // key -> { count, resetAt }
+
+function checkRateLimit(bucketKey, maxAttempts, windowMs) {
+  const now = Date.now();
+  const entry = authRateMap.get(bucketKey);
+  if (!entry || entry.resetAt <= now) {
+    authRateMap.set(bucketKey, { count: 1, resetAt: now + windowMs });
+    return { allowed: true };
+  }
+  if (entry.count >= maxAttempts) {
+    const waitMin = Math.max(1, Math.ceil((entry.resetAt - now) / 60000));
+    return { allowed: false, waitMin };
+  }
+  entry.count += 1;
+  return { allowed: true };
+}
+
+function clearRateLimit(bucketKey) {
+  authRateMap.delete(bucketKey);
+}
+
+function getClientIp(req) {
+  return String(req.ip || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+}
+
+function generateRecoveryCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let body = '';
+  for (let i = 0; i < 12; i++) {
+    body += alphabet[crypto.randomInt(0, alphabet.length)];
+  }
+  return `KRT-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
+}
+
+function normalizeRecoveryCode(code) {
+  return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function timingSafeStrEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+async function hashPasswordScrypt(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = await scryptAsync(password, salt, 64);
+  return `${salt}:${derived.toString('hex')}`;
+}
+
+async function verifyPasswordScrypt(password, storedHash) {
+  if (typeof password !== 'string' || typeof storedHash !== 'string' || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  if (!salt || !keyHex) return false;
+  const expectedBuf = Buffer.from(keyHex, 'hex');
+  const derivedBuf = await scryptAsync(password, salt, 64);
+  if (expectedBuf.length !== derivedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, derivedBuf);
+}
+
+function createAdminToken() {
+  const payload = Buffer.from(JSON.stringify({ role: 'admin', exp: Date.now() + ADMIN_TOKEN_TTL_MS })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+  if (typeof token !== 'string' || !token.includes('.')) return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return parsed && parsed.role === 'admin' && typeof parsed.exp === 'number' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function getCookieValue(req, name) {
+  const raw = req.headers.cookie || '';
+  if (!raw) return '';
+  const parts = raw.split(';');
+  for (const part of parts) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    const k = part.slice(0, eq).trim();
+    if (k === name) {
+      return decodeURIComponent(part.slice(eq + 1).trim());
+    }
+  }
+  return '';
+}
+
+function setAdminSessionCookie(req, res, token) {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  res.cookie('mrt_admin_session', token, {
+    httpOnly: true,
+    sameSite: isHttps ? 'none' : 'lax',
+    secure: Boolean(isHttps),
+    maxAge: ADMIN_TOKEN_TTL_MS,
+    path: '/',
+  });
+}
+
+function clearAdminSessionCookie(req, res) {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  res.clearCookie('mrt_admin_session', {
+    httpOnly: true,
+    sameSite: isHttps ? 'none' : 'lax',
+    secure: Boolean(isHttps),
+    path: '/',
+  });
+}
+
+function extractAdminToken(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) {
+    return auth.slice(7).trim();
+  }
+  return getCookieValue(req, 'mrt_admin_session');
+}
+
+function requireAdmin(req, res, next) {
+  const token = extractAdminToken(req);
+  if (!verifyAdminToken(token)) {
+    return res.status(401).json({ ok: false, error: 'Yonetici oturumu gecersiz veya suresi dolmus.' });
+  }
+  next();
+}
+
+async function verifyConfiguredAdminPassword(sifre) {
+  if (typeof sifre !== 'string' || !sifre) return false;
+  if (authStore.adminHash) {
+    return verifyPasswordScrypt(sifre, authStore.adminHash);
+  }
+  const envPass = process.env.ADMIN_SIFRE || '';
+  if (envPass) {
+    return timingSafeStrEqual(sifre, envPass);
+  }
+  return false;
+}
+
+app.get('/api/yonetici-durum', (req, res) => {
+  const envConfigured = Boolean(process.env.ADMIN_SIFRE);
+  const needsSetup = !authStore.adminHash && !envConfigured;
+  const hasRecoveryKey = Boolean(authStore.recoveryHash);
+  res.json({ envConfigured, needsSetup, hasRecoveryKey });
+});
+
+app.get('/api/yonetici-oturum', (req, res) => {
+  const token = extractAdminToken(req);
+  res.json({ isAdmin: verifyAdminToken(token), hasRecoveryKey: Boolean(authStore.recoveryHash) });
+});
+
+app.post('/api/yonetici-cikis', (req, res) => {
+  clearAdminSessionCookie(req, res);
+  res.json({ ok: true });
+});
+
+app.post('/api/yonetici-kurulum', async (req, res) => {
+  if (authStore.adminHash || process.env.ADMIN_SIFRE) {
+    return res.status(409).json({ ok: false, error: 'Yonetici sifresi zaten tanimlanmis.' });
+  }
+  const { sifre } = req.body || {};
+  if (typeof sifre !== 'string' || sifre.trim().length < 6 || sifre.length > 100) {
+    return res.status(400).json({ ok: false, error: 'Yonetici sifresi en az 6 karakter olmalidir.' });
+  }
+  try {
+    const recoveryCode = generateRecoveryCode();
+    authStore.adminHash = await hashPasswordScrypt(sifre);
+    authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(recoveryCode));
+    saveAuthStore();
+    const token = createAdminToken();
+    setAdminSessionCookie(req, res, token);
+    return res.status(201).json({ ok: true, token, recoveryCode });
+  } catch {
+    return res.status(500).json({ ok: false, error: 'Sifre olusturulurken hata olustu.' });
+  }
+});
+
+async function handleAdminLogin(req, res) {
+  const rateKey = 'login:' + getClientIp(req);
+  const { sifre } = req.body || {};
+  if (!authStore.adminHash && !process.env.ADMIN_SIFRE) {
+    return res.status(403).json({
+      ok: false,
+      needsSetup: true,
+      error: 'Henuz yonetici sifresi belirlenmemis. Once ilk kurulum sifreni olustur.',
+    });
+  }
+  const rate = checkRateLimit(rateKey, 12, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return res.status(429).json({
+      ok: false,
+      error: `Cok fazla hatali deneme. ${rate.waitMin} dakika sonra tekrar dene veya Kurtarma Kodu ile sifirla.`,
+    });
+  }
+  const valid = await verifyConfiguredAdminPassword(sifre);
+  if (valid) {
+    clearRateLimit(rateKey);
+    let initialRecoveryCode = '';
+    if (!authStore.recoveryHash) {
+      initialRecoveryCode = generateRecoveryCode();
+      authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(initialRecoveryCode));
+      saveAuthStore();
+    }
+    const token = createAdminToken();
+    setAdminSessionCookie(req, res, token);
+    return res.status(200).json({ ok: true, token, recoveryCode: initialRecoveryCode });
+  }
+  return res.status(401).json({ ok: false, error: 'Yonetici sifresi yanlis.' });
+}
+
+app.post('/api/yonetici-giris', handleAdminLogin);
+app.post('/.netlify/functions/yonetici-giris', handleAdminLogin);
+
+app.post('/api/yonetici-sifre', requireAdmin, async (req, res) => {
+  const { eskiSifre, yeniSifre } = req.body || {};
+  if (typeof yeniSifre !== 'string' || yeniSifre.trim().length < 6 || yeniSifre.length > 100) {
+    return res.status(400).json({ ok: false, error: 'Yeni sifre en az 6 karakter olmalidir.' });
+  }
+  const validOld = await verifyConfiguredAdminPassword(eskiSifre);
+  if (!validOld) {
+    return res.status(401).json({ ok: false, error: 'Eski sifre yanlis.' });
+  }
+  authStore.adminHash = await hashPasswordScrypt(yeniSifre);
+  saveAuthStore();
+  return res.json({ ok: true });
+});
+
+app.post('/api/yonetici-kurtarma-kodu', requireAdmin, async (req, res) => {
+  try {
+    const recoveryCode = generateRecoveryCode();
+    authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(recoveryCode));
+    saveAuthStore();
+    return res.json({ ok: true, recoveryCode });
+  } catch {
+    return res.status(500).json({ ok: false, error: 'Kurtarma kodu olusturulamadi.' });
+  }
+});
+
+app.post('/api/yonetici-kurtar', async (req, res) => {
+  const rateKey = 'recover:' + getClientIp(req);
+  const rate = checkRateLimit(rateKey, 5, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return res.status(429).json({
+      ok: false,
+      error: `Guvenlik nedeniyle gecici bekleme aktif. ${rate.waitMin} dakika sonra tekrar deneyin.`,
+    });
+  }
+  if (!authStore.recoveryHash) {
+    return res.status(404).json({
+      ok: false,
+      error: 'Bu hesap icin henuz kurtarma kodu olusturulmamis. Yonetici panelinden kurtarma kodu uretebilirsiniz.',
+    });
+  }
+  const { kurtarmaKodu, yeniSifre } = req.body || {};
+  const normCode = normalizeRecoveryCode(kurtarmaKodu);
+  if (!normCode || normCode.length < 10) {
+    return res.status(400).json({ ok: false, error: 'Gecerli bir kurtarma kodu girin (Orn: KRT-XXXX-XXXX-XXXX).' });
+  }
+  if (typeof yeniSifre !== 'string' || yeniSifre.trim().length < 6 || yeniSifre.length > 100) {
+    return res.status(400).json({ ok: false, error: 'Yeni sifre en az 6 karakter olmalidir.' });
+  }
+  const validCode = await verifyPasswordScrypt(normCode, authStore.recoveryHash);
+  if (!validCode) {
+    return res.status(401).json({ ok: false, error: 'Kurtarma kodu hatali.' });
+  }
+  try {
+    clearRateLimit(rateKey);
+    const nextRecoveryCode = generateRecoveryCode();
+    authStore.adminHash = await hashPasswordScrypt(yeniSifre);
+    authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(nextRecoveryCode));
+    saveAuthStore();
+    const token = createAdminToken();
+    setAdminSessionCookie(req, res, token);
+    return res.json({ ok: true, token, recoveryCode: nextRecoveryCode });
+  } catch {
+    return res.status(500).json({ ok: false, error: 'Sifre sifirlanirken hata olustu.' });
+  }
+});
+
+app.get('/api/davetler', requireAdmin, (req, res) => {
+  res.json({ davetler: authStore.invites });
+});
+
+app.post('/api/davetler', requireAdmin, (req, res) => {
+  const rawName = typeof req.body?.isim === 'string' ? req.body.isim : '';
+  const isim = rawName.toUpperCase().replace(/[^A-Z0-9 -]/g, '').trim().replace(/\s+/g, '-').slice(0, 24) || 'MISAFIR';
+  const kod = 'MRT-' + isim + '-' + crypto.randomInt(1000, 10000);
+  if (authStore.invites.length >= 200) authStore.invites.shift();
+  const item = { isim, kod, olusturma: new Date().toISOString() };
+  authStore.invites.push(item);
+  saveAuthStore();
+  res.status(201).json({ ok: true, davet: item, davetler: authStore.invites });
+});
+
+app.delete('/api/davetler/:kod', requireAdmin, (req, res) => {
+  const kod = String(req.params.kod || '').trim().toUpperCase();
+  const idx = authStore.invites.findIndex((d) => d.kod === kod);
+  if (idx !== -1) {
+    authStore.invites.splice(idx, 1);
+    saveAuthStore();
+  }
+  res.json({ ok: true, davetler: authStore.invites });
+});
+
+app.post('/api/davet-dogrula', (req, res) => {
+  const raw = typeof req.body?.kod === 'string' ? req.body.kod : '';
+  const kod = raw.replace(/\s/g, '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+  if (!kod) {
+    return res.json({ ok: true, mode: 'guest' });
+  }
+  if (!kod.startsWith('MRT-') || kod.length < 6) {
+    return res.status(400).json({ ok: false, error: 'Davetiye kodu MRT- ile baslamali.' });
+  }
+  if (authStore.invites.length > 0 && !authStore.invites.some((d) => d.kod === kod)) {
+    return res.status(403).json({ ok: false, error: 'Bu davetiye kodu sistemde kayitli degil veya silinmis.' });
+  }
+  return res.json({ ok: true, mode: 'invite', kod });
+});
+
+// AI Tutor Emma Endpoint
+app.post('/api/emma', async (req, res) => {
+  if (!ensureGeminiConfigured(res)) return;
+
+  try {
+    const { message, history = [], level = 'A1', mode = 'tr-eng', userName = '' } = req.body || {};
+    if (typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({ error: 'Mesaj bos olamaz.' });
+    }
+
+    const cleanMessage = message.trim().slice(0, 1200);
+    const safeLevel = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(level) ? level : 'A1';
+    const safeHistory = Array.isArray(history)
+      ? history
+          .slice(-14)
+          .filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'model'))
+          .map((m) => ({
+            role: m.role,
+            parts: [{ text: m.text.slice(0, 800) }],
+          }))
+      : [];
+
+    const systemInstruction = [
+      'You are Emma, a warm, encouraging, intelligent English teacher helping a Turkish learner.',
+      `Current student CEFR level: ${safeLevel}. Learning mode: ${mode}.`,
+      userName ? `Student name: ${userName}.` : 'Student name is not known yet; naturally ask or acknowledge if shared.',
+      'Guidelines:',
+      '1. Never repeat generic canned lines like "Tell me more." Vary your responses naturally and engage deeply with what the student said.',
+      '2. Adapt your English vocabulary and sentence complexity to the student level (' + safeLevel + '). For A1-A2 keep English clear and natural; for B1-C2 use richer expressions and idioms.',
+      '3. Always include a natural follow-up question or mini-challenge inside replyEn to keep the English conversation going.',
+      '4. If the student makes a grammar, spelling, or vocabulary mistake in English (or writes in Turkish asking how to say something), gently show the corrected/natural English version in "correction" and explain why briefly in Turkish in "tipTr". If their sentence is completely natural, leave "correction" empty and optionally put a helpful vocabulary/grammar tip in "tipTr".',
+      '5. Always provide a natural Turkish translation of your English reply in "replyTr".',
+      '6. If the student states their name (e.g. "My name is Mert" or "Ben Ali"), put the extracted first name in "detectedName", otherwise empty string.',
+    ].join('\n');
+
+    const contents = [
+      ...safeHistory,
+      { role: 'user', parts: [{ text: cleanMessage }] },
+    ];
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            replyEn: {
+              type: Type.STRING,
+              description: 'Emma natural English reply including an engaging follow-up question.',
+            },
+            replyTr: {
+              type: Type.STRING,
+              description: 'Accurate, friendly Turkish translation of replyEn.',
+            },
+            correction: {
+              type: Type.STRING,
+              description: 'Corrected natural English sentence if the student made a mistake, or empty string if no correction needed.',
+            },
+            tipTr: {
+              type: Type.STRING,
+              description: 'Brief, helpful Turkish grammar/vocabulary feedback or praise.',
+            },
+            detectedName: {
+              type: Type.STRING,
+              description: 'Student name if mentioned in this message, otherwise empty string.',
+            },
+          },
+          required: ['replyEn', 'replyTr', 'correction', 'tipTr', 'detectedName'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text || '{}').trim());
+    return res.json({
+      replyEn: parsed.replyEn || "That's interesting! Could you tell me a bit more about it?",
+      replyTr: parsed.replyTr || 'Bu çok ilginç! Bana bundan biraz daha bahseder misin?',
+      correction: parsed.correction || '',
+      tipTr: parsed.tipTr || '',
+      detectedName: parsed.detectedName || '',
+    });
+  } catch (err) {
+    console.error('[Emma API Error]', err);
+    const { status, error } = formatGeminiError(err);
+    return res.status(status).json({ error });
+  }
+});
+
+// Speech-to-Text Transcription Endpoint (for Microphone fallback / reliable voice chat)
+app.post('/api/transcribe', async (req, res) => {
+  if (!ensureGeminiConfigured(res)) return;
+
+  try {
+    const { audioBase64, mimeType } = req.body || {};
+    if (typeof audioBase64 !== 'string' || !audioBase64) {
+      return res.status(400).json({ error: 'Ses verisi eksik.' });
+    }
+    const cleanMime = typeof mimeType === 'string' && mimeType.startsWith('audio/')
+      ? mimeType.split(';')[0].trim()
+      : 'audio/webm';
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-transcribe',
+      contents: {
+        parts: [
+          {
+            inlineData: {
+              mimeType: cleanMime,
+              data: audioBase64,
+            },
+          },
+          {
+            text: 'Transcribe the speech accurately in its spoken language (primarily English, or Turkish if the speaker spoke Turkish). Return ONLY the transcribed text, with no quotes or extra commentary. If silent or unintelligible, return an empty string.',
+          },
+        ],
+      },
+    });
+
+    return res.json({ text: (response.text || '').trim() });
+  } catch (err) {
+    console.error('[Transcribe API Error]', err);
+    const { status, error } = formatGeminiError(err);
+    return res.status(status).json({ error });
+  }
+});
+
+// Text-to-Speech Endpoint (reliable voice for Dictation, Emma, Pronunciation, Stories)
+app.post('/api/tts', async (req, res) => {
+  if (!ensureGeminiConfigured(res)) return;
+
+  try {
+    const { text, slow = false } = req.body || {};
+    if (typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'Okunacak metin bos.' });
+    }
+
+    const cleanText = text.trim().slice(0, 1200);
+    const cacheKey = `${slow ? 'slow' : 'norm'}:${cleanText}`;
+    if (ttsCache.has(cacheKey)) {
+      return res.json({ audioBase64: ttsCache.get(cacheKey), mimeType: 'audio/wav' });
+    }
+
+    const response = await ttsAi.models.generateContent({
+      model: 'gemini-3.8-flash-lite-tts',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: cleanText,
+              speechMetadata: {
+                style: slow
+                  ? 'Slow, super clear, articulate English teacher pronouncing every word carefully for dictation'
+                  : 'Warm, friendly, clear female English teacher speaking naturally',
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Kore' },
+          },
+        },
+      },
+    });
+
+    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!base64Audio) {
+      return res.status(502).json({ error: 'Ses uretilemedi.' });
+    }
+
+    if (ttsCache.size >= TTS_CACHE_MAX) {
+      const oldestKey = ttsCache.keys().next().value;
+      ttsCache.delete(oldestKey);
+    }
+    ttsCache.set(cacheKey, base64Audio);
+
+    return res.json({ audioBase64: base64Audio, mimeType: 'audio/wav' });
+  } catch (err) {
+    console.error('[TTS API Error]', err);
+    const { status, error } = formatGeminiError(err);
+    return res.status(status).json({ error });
+  }
+});
+
+// AI YDS Exam Generator (Passage + Refer to + Cloze Test + Paragraph Completion + Irrelevant Sentence + Vocab/Grammar)
+app.post('/api/yds-generate', async (req, res) => {
+  if (!ensureGeminiConfigured(res)) return;
+
+  try {
+    const { level = 'B2', count = 25 } = req.body || {};
+    const safeLevel = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(level) ? level : 'B2';
+    const qCount = count === 25 ? 25 : 10;
+
+    const prompt = `Create an authentic Turkish YDS (Yabancı Dil Sınavı) exam tailored for CEFR level ${safeLevel} with ${qCount} challenging, exam-grade questions:
+1. Reading Passage ("passageTitle" + "passage", 160-260 words): include 4 questions with "usesPassage": true and "usesCloze": false. At least 2 must be "Referans (Refer to)" questions asking what a pronoun or phrase in the passage refers to, plus inference/detail/attitude questions.
+2. Cloze Test ("clozeTitle" + "clozePassage", 70-120 words containing exactly three numbered blanks marked as (1) ____, (2) ____, and (3) ____): include 3 questions with "usesCloze": true, "usesPassage": false, and type "Cloze Test", asking what fits (1), (2), and (3).
+3. Include 2 "Paragraf Tamamlama" questions (short paragraph with a blank ____ to complete logically) and 2 "Anlam Bozan Cümle" questions (5 numbered sentences (I)...(V) where options are ["I", "II", "III", "IV"] or ["II", "III", "IV", "V"] and one disrupts coherence).
+4. Fill the remaining questions with academic vocabulary, phrasal verbs, prepositions, complex grammar/tenses/inversion/conditionals, conjunctions, sentence completion, dialogue, EN-TR / TR-EN translation, and closest meaning (restatement) — 4 options each.
+CRITICAL: Vary correctIndex across 0, 1, 2, and 3!
+Provide clear Turkish explanations ("explanationTr") for every question.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            passageTitle: { type: Type.STRING },
+            passage: { type: Type.STRING },
+            clozeTitle: { type: Type.STRING },
+            clozePassage: { type: Type.STRING },
+            questions: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  type: { type: Type.STRING, description: 'e.g. Paragraf / Referans (Refer to) / Cloze Test / Paragraf Tamamlama / Anlam Bozan Cumle / Dil Bilgisi / Kelime / Ceviri / Yakin Anlam' },
+                  usesPassage: { type: Type.BOOLEAN },
+                  usesCloze: { type: Type.BOOLEAN },
+                  question: { type: Type.STRING },
+                  options: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  correctIndex: { type: Type.INTEGER },
+                  explanationTr: { type: Type.STRING },
+                  reviewWord: { type: Type.STRING, description: 'Key word or grammar point in English' },
+                  reviewMeaning: { type: Type.STRING, description: 'Turkish meaning for spaced repetition' },
+                },
+                required: ['type', 'usesPassage', 'usesCloze', 'question', 'options', 'correctIndex', 'explanationTr', 'reviewWord', 'reviewMeaning'],
+              },
+            },
+          },
+          required: ['passageTitle', 'passage', 'clozeTitle', 'clozePassage', 'questions'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text || '{}').trim());
+    return res.json(parsed);
+  } catch (err) {
+    console.error('[YDS Generate API Error]', err);
+    const { status, error } = formatGeminiError(err);
+    return res.status(status).json({ error });
+  }
+});
+
+// AI 3-Way Dictionary Lookup (TR/ENG, ENG/TR, ENG/ENG)
+app.post('/api/sozluk', async (req, res) => {
+  if (!ensureGeminiConfigured(res)) return;
+
+  try {
+    const { query, mode = 'eng-tr' } = req.body || {};
+    if (typeof query !== 'string' || !query.trim()) {
+      return res.status(400).json({ error: 'Aranacak kelime bos olamaz.' });
+    }
+    const cleanQuery = query.trim().slice(0, 120);
+    const safeMode = ['tr-eng', 'eng-tr', 'eng-eng'].includes(mode) ? mode : 'eng-tr';
+
+    const prompt = `Provide a precise bilingual/monolingual dictionary entry for "${cleanQuery}" in mode "${safeMode}".
+- If the input is Turkish (especially in tr-eng mode), translate it to the most accurate English headword(s), and still fill all fields cleanly.
+- If the input is English (eng-tr or eng-eng mode), provide the English headword, part of speech, clear Turkish translation, clear English-to-English definition, synonyms, antonyms, and one natural example sentence in English with Turkish translation.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            en: { type: Type.STRING, description: 'English headword or phrase' },
+            partOfSpeech: { type: Type.STRING, description: 'e.g. noun, verb, adjective, phrasal verb' },
+            tr: { type: Type.STRING, description: 'Turkish meanings separated by commas' },
+            enDef: { type: Type.STRING, description: 'Clear English-to-English definition' },
+            synonyms: { type: Type.STRING, description: 'Comma-separated English synonyms' },
+            antonyms: { type: Type.STRING, description: 'Comma-separated English antonyms or -' },
+            exampleEn: { type: Type.STRING },
+            exampleTr: { type: Type.STRING },
+          },
+          required: ['en', 'partOfSpeech', 'tr', 'enDef', 'synonyms', 'antonyms', 'exampleEn', 'exampleTr'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text || '{}').trim());
+    return res.json(parsed);
+  } catch (err) {
+    console.error('[Sozluk API Error]', err);
+    const { status, error } = formatGeminiError(err);
+    return res.status(status).json({ error });
+  }
+});
+
+// AI Pronunciation Coach Endpoint
+app.post('/api/telaffuz-analiz', async (req, res) => {
+  if (!ensureGeminiConfigured(res)) return;
+
+  try {
+    const { target, spoken, level = 'A1' } = req.body || {};
+    if (typeof target !== 'string' || !target.trim() || typeof spoken !== 'string' || !spoken.trim()) {
+      return res.status(400).json({ error: 'Hedef kelime ve soylenen metin gereklidir.' });
+    }
+    const cleanTarget = target.trim().slice(0, 120);
+    const cleanSpoken = spoken.trim().slice(0, 120);
+    const safeLevel = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(level) ? level : 'A1';
+
+    const prompt = `You are an encouraging English pronunciation coach for a Turkish learner (level ${safeLevel}).
+Target English word/phrase: "${cleanTarget}"
+What speech-to-text heard from the student: "${cleanSpoken}"
+
+Compare them and give concise, practical pronunciation coaching in Turkish:
+- "phonetic": IPA + Turkish-friendly syllable stress guide (e.g. "/rɪˈzɪl.jənt/ • ri-ZİL-yınt")
+- "commonIssue": Which sound, vowel, silent letter, or syllable stress might differ or need care (in Turkish)
+- "tipTr": 1-2 encouraging sentences in Turkish telling the student exactly how to pronounce "${cleanTarget}" naturally.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            phonetic: { type: Type.STRING },
+            commonIssue: { type: Type.STRING },
+            tipTr: { type: Type.STRING },
+          },
+          required: ['phonetic', 'commonIssue', 'tipTr'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text || '{}').trim());
+    return res.json(parsed);
+  } catch (err) {
+    console.error('[Telaffuz Analiz API Error]', err);
+    const { status, error } = formatGeminiError(err);
+    return res.status(status).json({ error });
+  }
+});
+
+// Serve public static files & PWA assets safely
+function noCacheSendFile(res, filePath) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.sendFile(filePath);
+}
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/src/assets/images', express.static(path.join(__dirname, 'src', 'assets', 'images')));
+
+app.get('/manifest.webmanifest', (req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
+});
+
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+
+app.get('/', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'index.html'));
+});
+
+app.get('/index.html', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'index.html'));
+});
+
+app.get('/sozluk.html', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'sozluk.html'));
+});
+
+app.get('/words.js', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'words.js'));
+});
+
+app.get('/yds-data.js', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'yds-data.js'));
+});
+
+app.get('/app-data.js', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'app-data.js'));
+});
+
+app.get('/app.js', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'app.js'));
+});
+
+app.listen(PORT, HOST, () => {
+  console.log(`Server running at http://${HOST}:${PORT}`);
+});

@@ -1,144 +1,556 @@
 <!DOCTYPE html>
-<div style="text-align:center;padding:12px;background:#22c55e;border-radius:12px;margin:10px"><a href="sozluk.html" style="color:black;font-weight:bold;font-size:20px;text-decoration:none">📖 SÖZLÜK - foot yaz ara</a></div><!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Mert ile Ingilizce</title><style>body{margin:0;background:#eef0ff;font-family:sans-serif;padding:20px;padding-bottom:80px}header{background:linear-gradient(135deg,#6C5CE7,#00C9A7);color:#fff;padding:16px;text-align:center;border-radius:16px}nav{display:flex;gap:6px;padding:10px 0;overflow-x:auto}nav button{flex:1;min-width:90px;border:0;padding:11px;border-radius:14px;background:#fff;font-weight:bold;cursor:pointer}nav button.on{background:#6C5CE7;color:#fff}.card{background:#fff;margin:12px 0;padding:16px;border-radius:18px;display:none}.card.aktif{display:block}.btn{background:#6C5CE7;color:#fff;border:0;padding:13px;border-radius:12px;width:100%;font-weight:bold;margin-top:10px;cursor:pointer}.btn.g{background:#00C9A7}.btn.y{background:#FFA502}.btn.kirmizi{background:#FF4757}input{width:100%;padding:11px;border:2px solid #eee;border-radius:12px;margin-top:8px;box-sizing:border-box}.word{background:#f8f7ff;border:2px solid #eee;padding:10px;border-radius:12px;margin:6px 0;cursor:pointer}.box{background:#f8f7ff;padding:12px;border-radius:12px;margin-top:10px}.chat{height:280px;overflow-y:auto;background:#f8f7ff;padding:10px;border-radius:12px}.msg{padding:9px 12px;border-radius:14px;margin:6px 0;max-width:85%}.msg.emma{background:#fff;border:1px solid #e0dcff}.msg.ben{background:#6C5CE7;color:#fff;margin-left:auto}.sert{border:4px solid #FFA502;background:#FFF9E6;padding:20px;text-align:center;border-radius:16px}.hikaye{border:2px solid #eee;border-radius:14px;padding:12px;margin:8px 0;background:#f8f7ff}.kodBuyuk{background:#6C5CE7;color:#fff;padding:16px;border-radius:14px;text-align:center;font-size:22px;font-weight:bold;margin-top:12px;word-break:break-all}.es{color:#00C9A7;font-weight:bold}.zit{color:#FF4757;font-weight:bold}.kartBuyuk{background:linear-gradient(135deg,#6C5CE7,#00C9A7);color:#fff;padding:22px;border-radius:18px;text-align:center;margin-top:12px}#sesYuzer{position:fixed;right:14px;bottom:14px;z-index:9998;background:#FF4757;color:#fff;border:0;padding:14px 16px;border-radius:50px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}#sesYuzer.acik{background:#00C9A7}</style></head><body>
-  <button id="sesYuzer" class="acik" onclick="sesAcKapaIstegim()">🔊 SES: ACIK</button>
-<div id="davetEkrani" style="position:fixed;inset:0;background:linear-gradient(135deg,#6C5CE7,#00C9A7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;width:100%;max-width:420px;padding:22px;border-radius:20px;text-align:center"><h1>Mert ile Ingilizce</h1><p>1.Yol - Davetiye ile gir</p><input id="davetInput" placeholder="Davetiye kodunu yaz"><button class="btn g" type="button" onclick="davetGiris()">DAVETIYE ILE GIR</button><p id="davetHata" style="color:red;font-weight:bold"></p><hr><p>2.Yol - Yonetici</p><input id="yoneticiSifreInput" placeholder="Yonetici sifreni yaz" type="password"><button class="btn" type="button" onclick="yoneticiGiris()">YONETICI GIRISI</button><p id="yoneticiHata" style="color:red;font-weight:bold"></p><button class="btn" type="button" style="background:#fff;color:#FF6B6B;border:2px solid #FF6B6B" onclick="sifreSifirlaGiris()">SIFREMI UNUTTUM</button></div></div>
-<header><h1>Mert ile Ingilizce Ogreniyorum</h1><p>Seviye: <b id="seviyeAd">A1</b> | Puan: <span id="puan">0</span> | Seri: <span id="seri">0</span> gun</p><p id="gununKelimesiUst" style="background:rgba(255,255,255,.25);padding:8px;border-radius:10px;margin:6px 0 0">Gunun Kelimesi yukleniyor...</p><button id="sesUstBtn" class="btn" type="button" onclick="sesAcKapaIstegim()" style="background:#fff;color:#6C5CE7;width:auto;padding:8px 16px;margin-top:8px">🔊 SES: ACIK - Bas Kapat</button><p id="sesDurumUst" style="font-size:12px;margin:4px 0">Ses: Acik</p><div style="margin-top:8px"><button type="button" onclick="setMod('tr-eng')" style="background:#fff;color:#000;border:0;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">TR / ENG</button> <button type="button" onclick="setMod('eng-tr')" style="background:#0f172a;color:#fff;border:0;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">ENG / TR</button> <button type="button" onclick="setMod('eng-eng')" style="background:#22c55e;color:#fff;border:0;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">ENG / ENG</button></div><button class="btn kirmizi" type="button" onclick="cikisYap()" style="width:auto;padding:8px 18px;margin-top:6px">CIKIS YAP</button></header>
-<div id="tekrarKutusu" style="display:none;background:#E8FFF5;border:2px solid #00C9A7;padding:14px;border-radius:16px;margin:10px 0"><h2 style="margin:0">🔁 Bugun Tekrarin Var!</h2><p id="tekrarYazi"></p><button class="btn g" type="button" onclick="tekrarBaslat()">Tekrara Basla</button><button class="btn" type="button" onclick="tekrarKapat()">Sonra Hatirlat</button></div>
-<div id="devamKutusu" style="display:none;background:#FFF9E6;border:2px solid #FFA502;padding:14px;border-radius:16px;margin:10px 0"><h2 style="margin:0">Hos geldin, kaldigin yerden devam edelim mi?</h2><p id="devamYazi"></p><button class="btn g" type="button" onclick="kaldigimYerdenDevam()">Evet, Devam Et</button><button class="btn" type="button" onclick="devamKapat()">Bastan Basla</button></div>
-<nav id="anaNav"><button onclick="goster('sayfa1')" id="b-sayfa1" class="on">1-Seviye</button><button onclick="goster('sayfa2')" id="b-sayfa2">2-Kelime</button><button onclick="goster('sayfa3')" id="b-sayfa3">3-Zamanlar</button><button onclick="goster('sayfa4')" id="b-sayfa4">4-Emma</button><button onclick="goster('sayfa5')" id="b-sayfa5">5-Test</button><button onclick="goster('sayfa6')" id="b-sayfa6">6-YDS</button><button onclick="goster('sayfa7')" id="b-sayfa7">7-Dikte</button><button onclick="goster('sayfa8')" id="b-sayfa8">8-Telaffuz</button><button onclick="goster('sayfa9')" id="b-sayfa9">9-Sertifika</button><button onclick="goster('sayfa10')" id="b-sayfa10">10-Hikaye</button></nav>
-<div id="sayfa1" class="card aktif"><h2>1 - SEVIYE SEC</h2><button class="btn" type="button" onclick="seviyeSec('A1')">A1 - Baslangic</button><button class="btn" type="button" onclick="seviyeSec('A2')">A2 - Temel</button><button class="btn" type="button" onclick="seviyeSec('B1')">B1 - Orta</button><button class="btn" type="button" onclick="seviyeSec('B2')">B2 - Orta Ustu</button><button class="btn" type="button" onclick="seviyeSec('C1')">C1 - Ileri</button><button class="btn" type="button" onclick="seviyeSec('C2')">C2 - Usta</button><p id="aciklama" class="box">A1 secili</p><p id="secimOnay" style="color:green;font-weight:bold"></p><div class="box"><h3>🔁 Akilli Tekrar</h3><p id="tekrarOzet">Henuz tekrar yok</p><button class="btn g" type="button" onclick="tekrarBaslat()">Bugun Tekrar Var mi? Bak</button></div><div class="box"><h3>Gunluk Serin</h3><p>Seri: <b id="seri2">0</b> gun | Puan: <b id="puan2">0</b></p><p id="rozet">Rozet: -</p></div><button class="btn g" type="button" onclick="goster('sayfa2')">Kelimeye Git</button><button class="btn y" type="button" onclick="sesTesti()">Ses Test Et</button><button class="btn" type="button" onclick="sesAcKapaIstegim()" id="sesBtn1">🔊 Ses: Acik</button><button class="btn kirmizi" type="button" onclick="cikisYap()">CIKIS YAP</button></div>
-<div id="sayfa2" class="card"><h2>2 - <span id="kelimeBaslik">A1</span> Kelimeler - ES + ZIT</h2><button class="btn g" type="button" onclick="esZitModuBaslat()">ES + ZIT KARTLARI</button><div id="esZitKart" style="display:none"><div class="kartBuyuk"><div id="esZitKelime" style="font-size:28px;font-weight:bold">Happy</div><div id="esZitTr">Mutlu</div><div id="esZitCevap" style="display:none;background:#fff;color:#333;padding:14px;border-radius:12px;margin-top:12px"></div><button class="btn y" type="button" onclick="esZitAc()">ES + ZIT'i Goster</button><button class="btn" type="button" onclick="esZitDinle()">Sesli Dinle</button><button class="btn g" type="button" onclick="esZitSonraki()">Sonraki Kelime</button></div><p style="text-align:center">Kart: <b id="esZitNo">1</b>/10 | Bildigim: <b id="esZitBildim">0</b></p><button class="btn" type="button" onclick="esZitBildim()">Bildim +10 Puan</button></div><button class="btn y" type="button" onclick="esZitTestiBaslat()">ES mi ZIT mi? Testi Baslat</button><div id="esZitTestAlani" style="display:none" class="box"><p id="esZitTestSoru" style="font-weight:bold"></p><div id="esZitTestSecenek"></div><p id="esZitTestSonuc" style="font-weight:bold"></p><button class="btn" type="button" onclick="esZitTestSonraki()">Sonraki</button></div><h3>Tum Liste</h3><div id="kelimeler"></div><button class="btn g" type="button" onclick="tumunuOku()">Tumunu Dinle</button><button class="btn y" type="button" onclick="tumEsZitOku()">Tum ES + ZIT'i Dinle</button></div>
-<div id="sayfa3" class="card"><h2>3 - Zamanlar</h2><div id="gramerKutu" class="box"></div><button class="btn y" type="button" onclick="zamanAnlatDinle()">Anlatimi Dinle</button></div>
-<div id="sayfa4" class="card"><h2>4 - Emma - Akilli Asistan</h2><p id="sesDurumEmma" style="background:#FFF9E6;padding:10px;border-radius:10px;font-weight:bold;text-align:center">Akilli Mod: Acik | <span id="emmaHafiza">Henuz tanismadik</span></p><div style="display:flex;gap:6px"><button class="btn g" type="button" onclick="emmaBaslat()">Sohbeti Baslat</button><button class="btn y" type="button" onclick="sesAcKapaIstegim()" id="sesBtn">🔊 Ses: Acik</button></div><div style="display:flex;gap:6px"><button class="btn" type="button" style="background:#FFA502" onclick="emmaYavas()">🐢 Yavas Konus</button><button class="btn" type="button" onclick="emmaTekrar()">🔁 Tekrar Et</button><button class="btn g" type="button" onclick="emmaTurkce()">🇹🇷 Turkce Anlat</button></div><button class="btn" type="button" style="background:#6C5CE7" onclick="emmaYeniKonu()">✨ Yeni Konu Sor</button><button class="btn" type="button" onclick="emmaHafizayiSifirla()">Hafizayi Sifirla</button><p style="text-align:center;font-size:12px">Hiz: <b id="hizGosterge">Normal</b> | Son cumle: <span id="sonCumleGosterge">-</span></p><div id="emmaChat" class="chat"><div class="msg emma"><b>Emma:</b> Hello! I am Emma.</div></div><div style="display:flex;gap:6px;margin-top:8px"><input id="emmaInput" placeholder="Yaz..." style="margin:0" onkeydown="if(event.key==='Enter') emmaGonder()"><button class="btn g" type="button" style="width:90px;margin:0" onclick="emmaGonder()">Gonder</button></div><div style="display:flex;gap:6px"><button class="btn" type="button" onclick="emmaHazirCevap('My name is Mert')">Adim Mert</button><button class="btn" type="button" onclick="emmaHazirCevap('I like football')">Futbol Seviyorum</button><button class="btn" type="button" onclick="emmaHazirCevap('I am tired')">Yorgunum</button></div><button class="btn" type="button" onclick="emmaMikrofon()">🎤 Mikrofon ile Sesli Konus</button><p id="emmaDinliyor" style="text-align:center;font-weight:bold;color:#6C5CE7"></p></div>
-<div id="sayfa5" class="card"><h2>5 - Test</h2><p>Soru <span id="soruNo">1</span>/10 | Dogru: <span id="dogruSay">0</span></p><p id="soru" style="font-weight:bold"></p><div id="secenekler"></div><p id="sonuc"></p><button class="btn" type="button" onclick="sonrakiSoru()">Sonraki</button><button class="btn y" type="button" onclick="yeniKarisikTest()">Yeni Test</button></div>
-<div id="sayfa6" class="card"><h2>6 - YDS + Akilli Tekrar</h2><p>YDS Seviyen: <b id="ydsSeviyeAd">A1</b></p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('A1')">A1</button><button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('A2')">A2</button><button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('B1')">B1</button><button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('B2')">B2</button><button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('C1')">C1</button><button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('C2')">C2</button></div><button class="btn g" type="button" onclick="ydsYeniTest()">YDS Testini Baslat - 10 Soru</button><p id="ydsDurum" style="font-weight:bold"></p><p id="ydsSoru" style="font-weight:bold"></p><div id="ydsSecenekler"></div><p id="ydsSonuc" style="font-weight:bold"></p><button class="btn" type="button" onclick="ydsSonraki()">Sonraki Soru</button><div class="box" style="background:#E8FFF5;border:2px solid #00C9A7"><h3>🔁 Akilli Tekrar</h3><p id="tekrarOzet2">Yukleniyor...</p><div id="tekrarAlani" style="display:none"><p id="tekrarSoru" style="font-weight:bold"></p><div id="tekrarSecenek"></div><p id="tekrarSonuc" style="font-weight:bold"></p><button class="btn" type="button" onclick="tekrarSonraki()">Sonraki Tekrar</button></div><button class="btn g" type="button" onclick="tekrarBaslat()">Tekrari Baslat</button></div><h3>Bilemediklerim</h3><div id="bilemediklerim" class="box">Henuz yok.</div><button class="btn y" type="button" onclick="bilemediklerimiOku()">Bilemediklerimi Dinle</button><button class="btn" type="button" onclick="bilemediklerimiTemizle()">Listeyi Temizle</button><h3>YDS Kelimeleri</h3><div id="ydsKelimeler"></div></div>
-<div id="sayfa7" class="card"><h2>7 - Dikte</h2><p>Seviyen: <b id="dikteSeviye">A1</b> - Kelime: <span id="dikteNo">1</span>/10</p><button class="btn y" type="button" onclick="dikteDinle()">Kelimeyi Dinle</button><input id="dikteInput" placeholder="Duydugun kelimeyi yaz..." onkeydown="if(event.key==='Enter') dikteKontrol()"><button class="btn g" type="button" onclick="dikteKontrol()">Kontrol Et</button><p id="dikteSonuc" style="font-weight:bold"></p><p>Dogru: <b id="dikteDogru">0</b> | Yanlis: <b id="dikteYanlis">0</b></p><button class="btn" type="button" onclick="dikteYeni()">Yeni Dikte Baslat</button></div>
-<div id="sayfa8" class="card"><h2>8 - Telaffuz</h2><p>Hedef: <b id="telKelime" style="font-size:22px">Hello</b> - <span id="telAnlam">Merhaba</span></p>
-<button class="btn y" type="button" onclick="telDinle()">Emma'yi Dinle</button><button class="btn g" type="button" onclick="telKonus()">Sen Soyle</button><p id="telSonuc" style="font-weight:bold"></p><p id="telDuyulan"></p><button class="btn" type="button" onclick="telYeni()">Yeni Kelime</button></div>
-<div id="sayfa9" class="card"><h2>9 - Sertifikam</h2><div id="sertifikaAlani"><p>Henuz sertifikan yok.</p></div><button class="btn g" type="button" onclick="sertifikaIndir()">Yazdir / PDF</button><button class="btn" type="button" onclick="goster('sayfa6')">YDS'ye Git</button></div>
-<div id="sayfa10" class="card"><h2>10 - Hikayeler - 10 Adet</h2><p>Okunan: <b id="hikayeSayac">0</b>/10</p><div id="hikayeListesi"></div></div>
-<div id="sayfa11" class="card"><h2>11 - DAVETIYE - SADECE YONETICI</h2>
-<button class="btn g" type="button" onclick="goster('sayfa1')">🚀 DERSLERE GİT / SİTEYİ GÖR</button>
-<button class="btn y" type="button" onclick="goster('sayfa2')">📚 KELİMELERE GİT</button>
-<button class="btn" type="button" onclick="goster('sayfa4')">💬 EMMA'YA GİT</button>
-<p class="box" style="background:#FFF9E6">Bu sayfa sadece yoneticiye acik.</p><input id="davetIsim" placeholder="Kisi adi - Ornek AYSE"><button class="btn g" type="button" id="davetBtn" onclick="davetOlustur()">+ Yeni MRT- Davetiye Olustur</button><div id="davetSonuc" class="kodBuyuk" style="display:none"></div><p id="davetBilgi" style="font-weight:bold;text-align:center"></p><div class="box" style="background:#E8FFF5;border:2px solid #00C9A7"><h3>GONDER</h3><input id="davetTelefon" placeholder="Telefon"><input id="davetMail" placeholder="E-posta" type="email"><button class="btn y" type="button" onclick="paylasKopyala()">KODU KOPYALA</button><button class="btn g" type="button" onclick="paylasWhatsApp()">WhatsApp ile Gonder</button><button class="btn" type="button" style="background:#25D366" onclick="paylasSms()">SMS ile Gonder</button><button class="btn" type="button" onclick="paylasMail()">Mail ile Gonder</button><p id="paylasSonuc" style="font-weight:bold;text-align:center"></p></div><div id="davetListesi" class="box"></div><button class="btn" type="button" onclick="davetListesiniTemizle()">Liste Bozuksa Temizle</button><div id="davetQrAlani" style="display:none" class="box"><p>Kod: <b id="qrKodYazi"></b></p><p>Link: <b id="qrLinkYazi" style="word-break:break-all;font-size:12px"></b></p><img id="qrImg" src="" style="width:180px;height:180px;border:2px solid #333"></div><hr><div class="box" style="background:#FFF0F0;border:2px solid #FF6B6B"><h3>Yonetici Sifremi Degistir</h3><p>Buradan sifreni degistirebilirsin.</p><input id="eskiSifre" placeholder="Eski sifren" type="password"><input id="yeniSifre" placeholder="Yeni sifren" type="password"><input id="yeniSifreTekrar" placeholder="Yeni sifreni tekrar yaz" type="password"><button class="btn" type="button" style="background:#FF6B6B" onclick="sifreDegistir()">SIFREMI DEGISTIR</button><p id="sifreDegisimSonuc" style="font-weight:bold"></p><button class="btn" type="button" onclick="sifreSifirla()">Sifreyi Unuttum - Sifirla</button></div><div class="box" style="background:#E8FFF5;border:2px solid #00C9A7"><h3>KURTARMA KODUN</h3><p id="kurtarmaKoduYazi">Yonetici girisi yapinca kodun burada gorunecek.</p><button class="btn g" type="button" onclick="kurtarmaKoduGoster()">KURTARMA KODUMU GOSTER</button><p style="font-size:12px">Bu kodu kagida yaz. Sifreni unutursan bu kodla sifirlayacaksin. Kimseyle paylasma.</p></div><button class="btn kirmizi" type="button" onclick="cikisYap()">CIKIS YAP</button></div>
-<div class="card aktif" style="background:#FFF9E6;border:2px solid #FFA502"><h2>NE YAPACAGIM?</h2><p>1. Giris: Davetiye veya Yonetici | 2. Emma: <b>4-Emma</b> | 3. YDS: <b>6-YDS</b></p></div>
-<script>
-var isAdmin=false; var girisYapildi=false; var sesAcik=true;
-try{ var ks=localStorage.getItem('mrt_ses'); if(ks==='kapali') sesAcik=false; }catch(e){}
-var konusmaHizi=0.85; var sonEmmaCumlesi='Hello!'; var sonEmmaTr='Merhaba!';
-var emmaHafiza={ isim:'', sevdigi:'', duygu:'', sorulan:[], sayac:0 };
-try{ var h=JSON.parse(localStorage.getItem('mrt_emma_hafiza')||'null'); if(h) emmaHafiza=h; }catch(e){}
-function emmaHafizaKaydet(){ try{ localStorage.setItem('mrt_emma_hafiza', JSON.stringify(emmaHafiza)); }catch(e){} var el=document.getElementById('emmaHafiza'); if(el){ var t=''; if(emmaHafiza.isim) t+='Isim: '+emmaHafiza.isim+' '; if(!t) t='Henuz tanismadik'; el.innerText=t; } }
-function emmaHafizayiSifirla(){ emmaHafiza={ isim:'', sevdigi:'', duygu:'', sorulan:[], sayac:0 }; emmaHafizaKaydet(); emmaEkle('Emma','Okay, I forgot. Tell me your name?','Unuttum, adin ne?'); }
-function sesButonlariniGuncelle(){ var y=sesAcik?'🔊 SES: ACIK':'🔇 SES: KAPALI'; ['sesYuzer','sesUstBtn','sesBtn','sesBtn1'].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerText=y; }); }
-function sesAcKapaIstegim(){ sesAcik=!sesAcik; try{ localStorage.setItem('mrt_ses', sesAcik?'acik':'kapali'); }catch(e){} try{ if(!sesAcik) speechSynthesis.cancel(); }catch(e){} sesButonlariniGuncelle(); if(sesAcik) sesliOku('Ses acildi'); }
-function emmaYavas(){ konusmaHizi=0.5; sesButonlariniGuncelle(); emmaEkle('Emma','Okay, slow now.','Tamam yavas.'); sesliOku('Okay, slow now.'); }
-function emmaTekrar(){ emmaEkle('Emma','Repeat: '+sonEmmaCumlesi,'Tekrar: '+sonEmmaTr); sesliOku(sonEmmaCumlesi); }
-function emmaTurkce(){ emmaEkle('Emma','Turkce: '+sonEmmaTr,'Turkcesi: '+sonEmmaTr); }
-function emmaHazirCevap(t){ document.getElementById('emmaInput').value=t; emmaGonder(); }
-function emmaYeniKonu(){ var ks=[['Do you like school?','Okulu seviyor musun?'],['What did you eat today?','Bugun ne yedin?'],['Do you have a pet?','Evcil hayvanin var mi?']]; var s=ks[Math.floor(Math.random()*ks.length)]; emmaEkle('Emma',s[0],s[1]); emmaSesleOku(s[0]); }
-function davetiyeButonEkle(){ if(document.getElementById('b-sayfa11')) return; var nav=document.getElementById('anaNav'); var b=document.createElement('button'); b.id='b-sayfa11'; b.innerText='11-Davetiye'; b.onclick=function(){ goster('sayfa11'); }; nav.appendChild(b); }
-function davetiyeButonSil(){ var b=document.getElementById('b-sayfa11'); if(b) b.remove(); }
-function cikisYap(){ if(!confirm('Cikis yapmak istiyor musun?')) return; isAdmin=false; girisYapildi=false; davetiyeButonSil(); try{ speechSynthesis.cancel(); }catch(e){} try{ localStorage.setItem('mrt_isAdmin','0'); }catch(e){} document.getElementById('davetEkrani').style.display='flex'; document.getElementById('davetInput').value=''; document.getElementById('yoneticiSifreInput').value=''; document.getElementById('devamKutusu').style.display='none'; window.scrollTo(0,0); }
-function yoneticiSifresiAl(){ try{ var s=localStorage.getItem('mrt_yonetici_sifre'); if(s) return s; }catch(e){} return 'mert2026'; }
-function temizleKod(s){ return (s||'').replace(/\s/g,'').replace(/[^a-zA-Z0-9-]/g,''); }
-function getDavetler(){ try{ var r=localStorage.getItem('mrt_davetler'); if(!r) return []; var p=JSON.parse(r); if(Array.isArray(p)) return p; return []; }catch(e){ return []; } }
-function saveDavetler(l){ try{ localStorage.setItem('mrt_davetler', JSON.stringify(l)); }catch(e){} }
-function davetListesiniTemizle(){ try{ localStorage.setItem('mrt_davetler','[]'); }catch(e){} davetListesiniGoster(); alert('Liste temizlendi'); }
-function davetListesiniGoster(){ if(!isAdmin){ var e2=document.getElementById('davetListesi'); if(e2) e2.innerHTML=''; return; } var l=getDavetler(); var el=document.getElementById('davetListesi'); if(!el) return; if(!l.length){ el.innerHTML='<p>Henuz davetiye yok</p>'; return; } el.innerHTML=l.map(function(d){ return '<div style="border:1px solid #ddd;padding:8px;border-radius:10px;margin:4px"><b>'+d.kod+'</b> - '+d.isim+' <button onclick="davetSil(\''+d.kod+'\')">Sil</button> <button onclick="seciliKoduKullan(\''+d.kod+'\')">Sec</button></div>'; }).join(''); }
-function seciliKoduKullan(kod){ window.sonKod=kod; window.sonLink=window.location.origin+window.location.pathname+'?davet='+kod; var s=document.getElementById('davetSonuc'); s.style.display='block'; s.innerText='SECILDI: '+kod; }
-function davetSil(kod){ if(!isAdmin) return; saveDavetler(getDavetler().filter(function(d){return d.kod!==kod})); davetListesiniGoster(); }
-function davetGiris(){ var k=temizleKod(document.getElementById('davetInput').value).toUpperCase(); if(k===''||k.indexOf('MRT-')===0){ isAdmin=false; girisYapildi=true; davetiyeButonSil(); try{localStorage.setItem('mrt_isAdmin','0');}catch(e){} var dl=document.getElementById('davetListesi'); if(dl) dl.innerHTML=''; var s11=document.getElementById('sayfa11'); if(s11) s11.style.display='none'; var qr=document.getElementById('davetQrAlani'); if(qr) qr.style.display='none'; var ds=document.getElementById('davetSonuc'); if(ds) ds.style.display='none'; document.getElementById('davetEkrani').style.display='none'; goster('sayfa1'); } else { document.getElementById('davetHata').innerText='Kod MRT- ile baslamali.'; } }
-function yoneticiGiris(){ var s=temizleKod(document.getElementById('yoneticiSifreInput').value).toLowerCase(); var g=yoneticiSifresiAl().toLowerCase(); if(s===g){ isAdmin=true; girisYapildi=true; try{localStorage.setItem('mrt_isAdmin','1');}catch(e){} var s11=document.getElementById('sayfa11'); if(s11) s11.style.display='block'; document.getElementById('davetEkrani').style.display='none'; davetiyeButonEkle(); alert('Yonetici girisi basarili'); goster('sayfa11'); davetListesiniGoster(); } else { document.getElementById('yoneticiHata').innerText='Sifre yanlis.'; } }
-function kurtarmaKoduAl(){ try{ var k=localStorage.getItem('mrt_kurtarma'); if(!k){ k='MRT-KURTAR-'+Math.floor(1000+Math.random()*9000); localStorage.setItem('mrt_kurtarma',k); } return k; }catch(e){ return 'MRT-KURTAR-0000'; } }
-function kurtarmaKoduGoster(){ var k=kurtarmaKoduAl(); var el=document.getElementById('kurtarmaKoduYazi'); if(el){ el.innerText='KURTARMA KODUN: '+k+' - Bunu bir yere yaz!'; } alert('KURTARMA KODUN: '+k+' Bunu kaydet!'); }
-function setMod(m){ try{localStorage.setItem('mrt_mod',m);}catch(e){} var el=document.getElementById('gununKelimesiUst'); if(el){ if(m==='tr-eng') el.innerText='Mod: TR / ENG - Turkce aciklama, Ingilizce kelime'; if(m==='eng-tr') el.innerText='Mode: ENG / TR - English question, Turkish answer'; if(m==='eng-eng') el.innerText='Mode: ENG / ENG - All English'; } alert('Mod degisti: '+m); }
-function sifreSifirlaGiris(){ var kod=prompt('KURTARMA KODUNU YAZ: Ornek MRT-KURTAR-4829'); if(!kod) return; if(kod.trim().toUpperCase()===kurtarmaKoduAl().toUpperCase()){ try{ localStorage.setItem('mrt_yonetici_sifre','mert2026'); }catch(e){} document.getElementById('yoneticiHata').innerText='Sifren sifirlandi. Yeni sifren: mert2026'; document.getElementById('yoneticiHata').style.color='green'; alert('Sifren sifirlandi. Yeni sifren: mert2026'); } else { document.getElementById('yoneticiHata').innerText='Kurtarma kodu yanlis.'; alert('Kurtarma kodu yanlis.'); } }
-function sifreDegistir(){ if(!isAdmin){ alert('Once yonetici girisi yap.'); return; } var eski=temizleKod(document.getElementById('eskiSifre').value).toLowerCase(); var yeni=document.getElementById('yeniSifre').value.trim(); var tek=document.getElementById('yeniSifreTekrar').value.trim(); var g=yoneticiSifresiAl().toLowerCase(); var el=document.getElementById('sifreDegisimSonuc'); if(eski!==g&&eski!=='mert2026'){ el.innerText='Eski sifren yanlis.'; el.style.color='red'; return; } if(yeni.length<4){ el.innerText='En az 4 harf.'; el.style.color='red'; return; } if(yeni!==tek){ el.innerText='Sifreler ayni degil.'; el.style.color='red'; return; } try{ localStorage.setItem('mrt_yonetici_sifre', temizleKod(yeni).toLowerCase()); }catch(e){} el.innerText='Sifren degisti!'; el.style.color='green'; alert('Sifren degisti!'); }
-function sifreSifirla(){ try{ localStorage.setItem('mrt_yonetici_sifre','mert2026'); }catch(e){} alert('Sifren sifirlandi'); }
-function davetOlustur(){ if(!isAdmin){ alert('Once yonetici girisi yap.'); return; } var ham=document.getElementById('davetIsim').value||''; var isim=ham.toUpperCase().replace(/[^A-Z ]/g,'').trim().replace(/\s+/g,'-'); if(!isim) isim='MISAFIR'; var kod='MRT-'+isim+'-'+Math.floor(1000+Math.random()*9000); window.sonKod=kod; window.sonLink=window.location.origin+window.location.pathname+'?davet='+kod; var sn=document.getElementById('davetSonuc'); sn.style.display='block'; sn.innerText='OLUSTU: '+kod; var l=getDavetler(); l.push({isim:isim,kod:kod}); saveDavetler(l); davetListesiniGoster(); document.getElementById('davetQrAlani').style.display='block'; document.getElementById('qrKodYazi').innerText=kod; document.getElementById('qrLinkYazi').innerText=window.sonLink; try{ document.getElementById('qrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(window.sonLink); }catch(e){} alert('Olustu: '+kod); }
-function kodYoksaUyari(){ if(!window.sonKod){ alert('Once kod uret!'); return true; } return false; }
-function paylasWhatsApp(){ if(!isAdmin) return; if(kodYoksaUyari()) return; window.open('https://wa.me/?text='+encodeURIComponent('Davetiyen: '+window.sonKod+' Link: '+window.sonLink),'_blank'); }
-function paylasSms(){ if(!isAdmin) return; if(kodYoksaUyari()) return; var tel=(document.getElementById('davetTelefon').value||'').replace(/\D/g,''); window.location.href='sms:+90'+tel.slice(-10)+'?body='+encodeURIComponent('Davetiyen: '+window.sonKod+' Link: '+window.sonLink); }
-function paylasMail(){ if(!isAdmin) return; if(kodYoksaUyari()) return; var mail=(document.getElementById('davetMail').value||'').trim(); window.location.href='mailto:'+mail+'?subject='+encodeURIComponent('Davetiyen: '+window.sonKod)+'&body='+encodeURIComponent('Kodun: '+window.sonKod+' Link: '+window.sonLink); }
-function paylasKopyala(){ if(!isAdmin) return; if(kodYoksaUyari()) return; try{ navigator.clipboard.writeText('Davetiyen: '+window.sonKod+' Link: '+window.sonLink).then(function(){ alert('Kopyalandi'); }); }catch(e){} }
-var puan=0,dogru=0,seviye='A1'; var testListesi=[],testIndex=0,mevcutSoru=null; var ydsSeviye='A1',ydsListesi=[],ydsIndex=0,ydsSoru=null,ydsDogru=0; var bilemediklerim=[]; var dikteListesi=[],dikteIndex=0,dikteDogru=0,dikteYanlis=0; var telListesi=[],telIndex=0; var hikayeOkunan=0; var esZitIndex=0,esZitBildimSay=0,esZitTestListe=[],esZitTestIndex=0,esZitTestSoru=null; var tekrarListesi=[],tekrarIndex=0,tekrarSoru=null;
-function kelimeVerisi(){ return {'A1':[['Hello','Merhaba','Hi','Goodbye'],['Family','Aile','Household','Stranger'],['School','Okul','College','Home'],['Water','Su','Drink','Fire'],['Happy','Mutlu','Glad','Sad'],['Book','Kitap','Novel','-'],['House','Ev','Home','Street'],['Friend','Arkadas','Buddy','Enemy'],['Teacher','Ogretmen','Instructor','Student'],['Big','Buyuk','Large','Small']],'A2':[['Travel','Seyahat','Journey','Stay'],['Weather','Hava Durumu','Climate','-'],['Breakfast','Kahvalti','Morning Meal','Dinner'],['Library','Kutuphane','Bookstore','-'],['Excited','Heyecanli','Thrilled','Bored'],['Beautiful','Guzel','Pretty','Ugly'],['Dangerous','Tehlikeli','Risky','Safe'],['Neighbour','Komsu','Resident','Stranger'],['Clothes','Kiyafet','Outfit','-'],['Holiday','Tatil','Vacation','Workday']],'B1':[['Experience','Deneyim','Knowledge','Ignorance'],['Opportunity','Firsat','Chance','Obstacle'],['Improve','Gelistirmek','Enhance','Worsen'],['Interview','Mulakat','Meeting','-'],['Solution','Cozum','Answer','Problem'],['Environment','Cevre','Nature','Pollution'],['Success','Basari','Achievement','Failure'],['Decision','Karar','Choice','Hesitation'],['Confident','Ozguvenli','Sure','Shy'],['Responsibility','Sorumluluk','Duty','Neglect']],'B2':[['Achievement','Basari','Success','Failure'],['Perspective','Bakis Acisi','Viewpoint','Blindness'],['Negotiate','Pazarlik','Bargain','Refuse'],['Consequence','Sonuc','Result','Cause'],['Innovation','Yenilik','Invention','Tradition'],['Motivation','Motivasyon','Drive','Laziness'],['Challenge','Meydan Okuma','Test','Ease'],['Strategy','Strateji','Plan','Chaos'],['Collaboration','Isbirligi','Teamwork','Conflict'],['Resilience','Dayaniklilik','Strength','Weakness']],'C1':[['Sophisticated','Karmasik','Elegant','Simple'],['Ambiguous','Belirsiz','Vague','Clear'],['Hypothesis','Hipotez','Theory','Fact'],['Paradigm','Paradigma','Model','Exception'],['Eloquent','Etkili Konusan','Fluent','Silent'],['Pragmatic','Pragmatik','Practical','Idealistic'],['Subtle','Ince','Delicate','Obvious'],['Comprehensive','Kapsamli','Complete','Partial'],['Inevitably','Kacinilmaz','Certainly','Possibly'],['Undermine','Zayiflatmak','Weaken','Strengthen']],'C2':[['Ubiquitous','Her Yerde','Everywhere','Rare'],['Ephemeral','Gecici','Brief','Permanent'],['Connoisseur','Uzman','Expert','Novice'],['Mellifluous','Kulaga Hos','Sweet','Harsh'],['Obfuscate','Kafa Karistirmak','Confuse','Clarify'],['Quintessential','Tipik','Typical','Atypical'],['Serendipity','Tesadufi Kesif','Luck','Plan'],['Perspicacious','Keskin Zekali','Sharp','Dull'],['Ineffable','Tarif Edilemez','Unspeakable','Expressible'],['Supercilious','Kibirli','Arrogant','Humble']]}; }
-function bugunTarih(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
-function tarihEkle(g){ var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+g); return d.getTime(); }
-function tarihGoster(ts){ try{ return new Date(ts).toLocaleDateString('tr-TR'); }catch(e){ return ''; } }
-function getBilemediklerim(){ try{ var r=localStorage.getItem('mrt_bilemediklerim'); if(!r) return []; var p=JSON.parse(r); return Array.isArray(p)?p:[]; }catch(e){ return []; } }
-function saveBilemediklerim(){ try{ localStorage.setItem('mrt_bilemediklerim', JSON.stringify(bilemediklerim)); }catch(e){} }
-function bilemediklerimeEkle(k){ bilemediklerim=getBilemediklerim(); var v=bilemediklerim.find(function(x){return x.kelime===k}); if(v){ v.seviye=0; v.sonraki=tarihEkle(1); v.dogruSay=0; } else bilemediklerim.push({kelime:k,seviye:0,sonraki:tarihEkle(1),dogruSay:0}); saveBilemediklerim(); bilemediklerimiGoster(); tekrarOzetGuncelle(); }
-function bugunTekrarListesi(){ bilemediklerim=getBilemediklerim(); return bilemediklerim.filter(function(x){return x.sonraki<=bugunTarih()}); }
-function tekrarOzetGuncelle(){ bilemediklerim=getBilemediklerim(); var b=bugunTekrarListesi(); var m=bilemediklerim.length===0?'Henuz tekrar yok.':'Toplam: '+bilemediklerim.length+' | Bugun: '+b.length; var a=document.getElementById('tekrarOzet'); if(a) a.innerHTML=m; var b2=document.getElementById('tekrarOzet2'); if(b2) b2.innerHTML=m; if(b.length>0){ var k=document.getElementById('tekrarKutusu'); if(k){ k.style.display='block'; document.getElementById('tekrarYazi').innerHTML='Bugun '+b.length+' kelime tekrarin var'; } } }
-function tekrarKapat(){ document.getElementById('tekrarKutusu').style.display='none'; }
-function tekrarBaslat(){ var b=bugunTekrarListesi(); if(!b.length){ alert('Bugun tekrarin yok!'); return; } tekrarListesi=b.slice(); tekrarIndex=0; document.getElementById('tekrarAlani').style.display='block'; goster('sayfa6'); tekrarSonraki(); }
-function tekrarSonraki(){ if(tekrarIndex>=tekrarListesi.length){ document.getElementById('tekrarSoru').innerText='Tekrar bitti!'; document.getElementById('tekrarSecenek').innerHTML=''; return; } tekrarSoru=tekrarListesi[tekrarIndex]; var ana=tekrarSoru.kelime.split(' - ')[0]; var dg=tekrarSoru.kelime.split(' - ')[1]||''; document.getElementById('tekrarSoru').innerText='Tekrar '+(tekrarIndex+1)+' - "'+ana+'" ne demek?'; var sec=karistir([dg,'Kitap','Ev','Su']); document.getElementById('tekrarSecenek').innerHTML=sec.map(function(s){ return '<button class="btn" onclick="tekrarCevap(\''+s+'\',\''+dg+'\')">'+s+'</button>'; }).join(''); tekrarIndex++; }
-function tekrarCevap(sec,dg){ bilemediklerim=getBilemediklerim(); var idx=bilemediklerim.findIndex(function(x){return x.kelime===tekrarSoru.kelime}); if(sec===dg){ document.getElementById('tekrarSonuc').innerText='Dogru!'; puan+=15; document.getElementById('puan').innerText=puan; if(idx!==-1){ var k=bilemediklerim[idx]; k.dogruSay=(k.dogruSay||0)+1; if(k.dogruSay>=3) bilemediklerim.splice(idx,1); else k.sonraki=tarihEkle(3); } } else { document.getElementById('tekrarSonuc').innerText='Yanlis. Dogrusu: '+dg; if(idx!==-1){ bilemediklerim[idx].sonraki=tarihEkle(1); } } saveBilemediklerim(); bilemediklerimiGoster(); tekrarOzetGuncelle(); }
-function seriGuncelle(){ try{ var bug=new Date().toDateString(); var son=localStorage.getItem('mrt_son_giris'); var seri=parseInt(localStorage.getItem('mrt_seri')||'0'); var top=parseInt(localStorage.getItem('mrt_puan')||'0'); if(son!==bug){ var dun=new Date(); dun.setDate(dun.getDate()-1); seri=(son===dun.toDateString())?seri+1:1; localStorage.setItem('mrt_seri',seri); localStorage.setItem('mrt_son_giris',bug); top+=10; localStorage.setItem('mrt_puan',top); puan=top; } else puan=top; document.getElementById('seri').innerText=seri; document.getElementById('seri2').innerText=seri; document.getElementById('puan').innerText=puan; document.getElementById('puan2').innerText=puan; document.getElementById('rozet').innerText='Rozet: '+(seri>=30?'Altin':seri>=7?'Gumus':seri>=3?'Bronz':seri+' gun'); }catch(e){} }
-function gununKelimesi(){ var t=[['Serendipity','Tesadufi Kesif'],['Ubiquitous','Her Yerde'],['Resilience','Dayaniklilik']]; var k=t[new Date().getDate()%t.length]; document.getElementById('gununKelimesiUst').innerHTML='Gunun Kelimesi: <b>'+k[0]+'</b> - '+k[1]; }
-function ilerlemeyiKaydet(s){ try{ localStorage.setItem('mrt_kaldigim_yer', JSON.stringify({sayfa:s,seviye:seviye,puan:puan})); }catch(e){} }
-function kaldigimYeriGoster(){ try{ var v=JSON.parse(localStorage.getItem('mrt_kaldigim_yer')||'null'); if(!v||!v.sayfa) return; if(v.sayfa==='sayfa11'&&!isAdmin) return; document.getElementById('devamYazi').innerHTML='En son '+v.sayfa+' sayfasindaydin'; document.getElementById('devamKutusu').style.display='block'; window.kaldigimVeri=v; }catch(e){} }
-function kaldigimYerdenDevam(){ var v=window.kaldigimVeri; if(!v) return; document.getElementById('devamKutusu').style.display='none'; goster(v.sayfa); }
-function devamKapat(){ document.getElementById('devamKutusu').style.display='none'; }
-function goster(id){ if(!girisYapildi){ document.getElementById('davetEkrani').style.display='flex'; return; } if(id==='sayfa11'&&!isAdmin){ alert('Bu sayfa sadece yoneticiye acik.'); return; } ['sayfa1','sayfa2','sayfa3','sayfa4','sayfa5','sayfa6','sayfa7','sayfa8','sayfa9','sayfa10','sayfa11'].forEach(function(x){ var el=document.getElementById(x); if(el) el.classList.remove('aktif'); var b=document.getElementById('b-'+x); if(b) b.classList.remove('on'); }); document.getElementById(id).classList.add('aktif'); var bb=document.getElementById('b-'+id); if(bb) bb.classList.add('on'); ilerlemeyiKaydet(id); if(id==='sayfa5'&&testListesi.length===0) yeniKarisikTest(); if(id==='sayfa6'){ ydsListele(); bilemediklerimiGoster(); tekrarOzetGuncelle(); } if(id==='sayfa7'&&dikteListesi.length===0) dikteYeni(); if(id==='sayfa8'&&telListesi.length===0) telYeni(); if(id==='sayfa9') sertifikaGoster(); if(id==='sayfa10') hikayeleriGoster(); if(id==='sayfa11') davetListesiniGoster(); }
-function sesliOku(t){ if(!sesAcik) return; try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=konusmaHizi; speechSynthesis.speak(u); }catch(e){} }
-function emmaSesleOku(t){ sonEmmaCumlesi=t; var el=document.getElementById('sonCumleGosterge'); if(el) el.innerText=t; sesliOku(t); }
-function sesTesti(){ sesAcik=true; sesButonlariniGuncelle(); sesliOku('Hello, I am Emma'); }
-function seviyeSec(y){ seviye=y; document.getElementById('seviyeAd').innerText=y; document.getElementById('kelimeBaslik').innerText=y; document.getElementById('aciklama').innerText=y+' secildi'; document.getElementById('secimOnay').innerText=y+' SECILDI!'; document.getElementById('dikteSeviye').innerText=y; kelimeListele(); gramerGoster(); testListesi=[]; dikteListesi=[]; telListesi=[]; }
-function kelimeListele(){ var d=kelimeVerisi(); var ks=d[seviye]||d['A1']; document.getElementById('kelimeler').innerHTML=ks.map(function(k){ return '<div class="word" onclick="sesliOku(\''+k[0]+'\')"><b>'+k[0]+'</b> - '+k[1]+'<br><span class="es">ES: '+k[2]+'</span> | <span class="zit">ZIT: '+k[3]+'</span></div>'; }).join(''); window.mevcutKelimeListesi=ks.map(function(k){return [k[0],k[1]]}); window.mevcutEsZit=ks; }
-function tumunuOku(){ sesliOku(window.mevcutEsZit.map(function(k){return k[0]}).join('. ')); }
-function tumEsZitOku(){ sesliOku(window.mevcutEsZit.map(function(k){return k[0]+'. Synonym '+k[2]+'. Antonym '+k[3]}).join('. ')); }
-function esZitModuBaslat(){ document.getElementById('esZitKart').style.display='block'; esZitIndex=0; esZitGoster(); }
-function esZitGoster(){ var a=window.mevcutEsZit; var k=a[esZitIndex]; if(!k) return; document.getElementById('esZitKelime').innerText=k[0]; document.getElementById('esZitTr').innerText=k[1]; document.getElementById('esZitNo').innerText=esZitIndex+1; document.getElementById('esZitCevap').style.display='none'; }
-function esZitAc(){ var k=window.mevcutEsZit[esZitIndex]; var el=document.getElementById('esZitCevap'); el.style.display='block'; el.innerHTML='<span class="es">ES: '+k[2]+'</span><br><span class="zit">ZIT: '+k[3]+'</span>'; }
-function esZitDinle(){ var k=window.mevcutEsZit[esZitIndex]; sesliOku(k[0]+'. Synonym '+k[2]+'. Antonym '+k[3]); }
-function esZitSonraki(){ esZitIndex++; if(esZitIndex>=window.mevcutEsZit.length){ alert('Bitti!'); esZitIndex=0; } esZitGoster(); }
-function esZitBildim(){ esZitBildimSay++; document.getElementById('esZitBildim').innerText=esZitBildimSay; puan+=10; document.getElementById('puan').innerText=puan; esZitSonraki(); }
-function esZitTestiBaslat(){ esZitTestListe=window.mevcutEsZit.map(function(k){ return {soru:k[0]+' ES hangisi?', sec:[k[2],k[3]], dogru:k[2]}; }); esZitTestListe=karistir(esZitTestListe).slice(0,10); esZitTestIndex=0; document.getElementById('esZitTestAlani').style.display='block'; esZitTestSonraki(); }
-function esZitTestSonraki(){ if(esZitTestIndex>=esZitTestListe.length){ document.getElementById('esZitTestSoru').innerText='Test bitti!'; return; } esZitTestSoru=esZitTestListe[esZitTestIndex]; document.getElementById('esZitTestSoru').innerText='Soru '+(esZitTestIndex+1)+' - '+esZitTestSoru.soru; var sec=karistir(esZitTestSoru.sec.slice()); document.getElementById('esZitTestSecenek').innerHTML=sec.map(function(s){ return '<button class="btn" onclick="esZitTestCevap(\''+s+'\')">'+s+'</button>'; }).join(''); esZitTestIndex++; }
-function esZitTestCevap(s){ document.getElementById('esZitTestSonuc').innerText=(s===esZitTestSoru.dogru?'Dogru!':'Yanlis. Dogrusu: '+esZitTestSoru.dogru); }
-function gramerGoster(){ var g={'A1':'<b>Present Simple</b><br>I go to school every day.<br>Her gun okula giderim.','A2':'<b>Past Simple</b><br>I went to school yesterday.<br>Dun okula gittim.','B1':'<b>Present Perfect</b><br>I have lived here for 5 years.<br>5 yildir burada yasiyorum.','B2':'<b>Conditionals</b><br>If I had time, I would travel.','C1':'<b>Reported Speech</b><br>He said he had finished his work.<br>Isini bitirdigini soyledi.','C2':'<b>Inversion</b><br>Not only did he pass, but he topped the class.'}; document.getElementById('gramerKutu').innerHTML=g[seviye]||g['A1']; window.mevcutGramer=g[seviye]||g['A1']; }
-function zamanAnlatDinle(){ sesliOku(window.mevcutGramer); }
-function karistir(a){ var b=a.slice(); for(var i=b.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=b[i]; b[i]=b[j]; b[j]=t; } return b; }
-function yeniKarisikTest(){ var h=[['Hello?',['Hi','Goodbye','Sad'],0],['Happy zitti?',['Sad','Glad','Good'],0],['Big zitti?',['Small','Large','Big'],0],['I ___ happy',['am','is','are'],0],['Night zitti?',['Morning','Evening','Day'],0],['Good zitti?',['Bad','Nice','Good'],0],['Fast?',['Quick','Slow','Late'],0],['Teacher zitti?',['Student','Instructor','Learner'],0],['Love zitti?',['Hate','Like','Run'],0],['Hot zitti?',['Cold','Warm','Big'],0]]; testListesi=karistir(h).slice(0,10); testIndex=0; dogru=0; document.getElementById('dogruSay').innerText='0'; sonrakiSoru(); }
-function sonrakiSoru(){ if(testIndex>=testListesi.length){ document.getElementById('soru').innerText='Test bitti! Dogrun: '+dogru; document.getElementById('secenekler').innerHTML=''; return; } mevcutSoru=testListesi[testIndex]; document.getElementById('soruNo').innerText=testIndex+1; document.getElementById('soru').innerText=mevcutSoru[0]; document.getElementById('secenekler').innerHTML=mevcutSoru[1].map(function(o,i){ return '<button class="btn" onclick="cevapKontrol('+i+')">'+o+'</button>'; }).join(''); document.getElementById('sonuc').innerText=''; testIndex++; }
-function cevapKontrol(a){ if(a===mevcutSoru[2]){ document.getElementById('sonuc').innerText='Dogru!'; puan+=20; dogru++; document.getElementById('dogruSay').innerText=dogru; } else document.getElementById('sonuc').innerText='Yanlis. Dogru: '+mevcutSoru[1][mevcutSoru[2]]; document.getElementById('puan').innerText=puan; }
-function emmaEkle(kim,ing,tr){ var c=document.getElementById('emmaChat'); var d=document.createElement('div'); d.className='msg '+(kim==='Emma'?'emma':'ben'); d.innerHTML='<b>'+kim+':</b> '+ing+(tr?'<br><small>'+tr+'</small>':''); c.appendChild(d); c.scrollTop=c.scrollHeight; if(kim==='Emma'){ sonEmmaCumlesi=ing; sonEmmaTr=tr||''; } }
-function emmaBaslat(){ if(emmaHafiza.isim){ emmaEkle('Emma','Welcome back, '+emmaHafiza.isim+'!','Hos geldin '+emmaHafiza.isim); emmaSesleOku('Welcome back'); } else { emmaEkle('Emma','Hello! I am Emma. What is your name?','Merhaba! Adin ne?'); emmaSesleOku('Hello! I am Emma'); } }
-function emmaCevapBul(t){ var l=t.toLowerCase(); if(l.includes('tired')||l.includes('yorgun')) return ['Oh, you are tired. Why?','Yorgunsun. Neden?']; if(l.includes('happy')||l.includes('mutlu')) return ['Great, happy!','Harika mutlusun!']; if(l.includes('football')) return ['You like football! Who is your favorite?','Futbol seviyorsun! En sevdigin kim?']; if(l.includes('hello')||l.includes('merhaba')) return ['Hello! How are you?','Merhaba! Nasilsin?']; if(l.includes('how are you')) return ['I am good, and you?','Ben iyiyim, sen?']; if(l.includes('thank')) return ['You are welcome!','Rica ederim!']; return ['Tell me more.','Biraz daha anlat.']; }
-function emmaGonder(){ var inp=document.getElementById('emmaInput'); var txt=inp.value.trim(); if(!txt) return; emmaEkle('Sen',txt,''); inp.value=''; var c=emmaCevapBul(txt); setTimeout(function(){ emmaEkle('Emma',c[0],c[1]); emmaSesleOku(c[0]); puan+=5; document.getElementById('puan').innerText=puan; },400); }
-function emmaMikrofon(){ var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ alert('Mikrofon desteklenmiyor'); return; } var r=new SR(); r.lang='en-US'; r.onresult=function(e){ document.getElementById('emmaInput').value=e.results[0][0].transcript; emmaGonder(); }; r.start(); }
-function ydsSeviyeSec(s){ ydsSeviye=s; document.getElementById('ydsSeviyeAd').innerText=s; ydsListele(); }
-function ydsListele(){ var a=kelimeVerisi()[ydsSeviye]||kelimeVerisi()['A1']; document.getElementById('ydsKelimeler').innerHTML=a.map(function(k){ return '<div class="word"><b>'+k[0]+'</b> - '+k[1]+'<br><span class="es">ES: '+k[2]+'</span> | <span class="zit">ZIT: '+k[3]+'</span></div>'; }).join(''); }
-function ydsSorulariAl(){ var S={ 'A1':[['Hello ne demek?',['Merhaba','Gule gule','Uzgun'],0,'Hello - Merhaba'],['Water ne demek?',['Su','Ekmek','Kitap'],0,'Water - Su'],['Big zitti?',['Small','Large','Big'],0,'Big - Buyuk'],['I ___ happy.',['am','is','are'],0,'I am happy'],['Book ne demek?',['Kitap','Ev','Okul'],0,'Book - Kitap'],['Family ne demek?',['Aile','Arkadas','Ogretmen'],0,'Family - Aile'],['Happy zitti?',['Sad','Mutlu','Guzel'],0,'Happy - Mutlu'],['House ne demek?',['Ev','Su','Kitap'],0,'House - Ev'],['Teacher ne demek?',['Ogretmen','Ogrenci','Doktor'],0,'Teacher - Ogretmen'],['Friend ne demek?',['Arkadas','Dusman','Komsu'],0,'Friend - Arkadas']], 'A2':[['Travel ne demek?',['Seyahat','Yemek','Uyku'],0,'Travel - Seyahat'],['Weather ne demek?',['Hava Durumu','Havaalani','Yolculuk'],0,'Weather - Hava'],['Breakfast ne demek?',['Kahvalti','Aksam Yemegi','Ogle'],0,'Breakfast - Kahvalti'],['Library ne demek?',['Kutuphane','Okul','Hastane'],0,'Library - Kutuphane'],['Excited ne demek?',['Heyecanli','Uzgun','Sakin'],0,'Excited - Heyecanli'],['Beautiful ne demek?',['Guzel','Cirkin','Hizli'],0,'Beautiful - Guzel'],['Dangerous ne demek?',['Tehlikeli','Guvenli','Kolay'],0,'Dangerous - Tehlikeli'],['Neighbour ne demek?',['Komsu','Ogretmen','Misafir'],0,'Neighbour - Komsu'],['Holiday ne demek?',['Tatil','Is','Okul'],0,'Holiday - Tatil'],['Clothes ne demek?',['Kiyafet','Yemek','Ev'],0,'Clothes - Kiyafet']], 'B1':[['Opportunity ne demek?',['Firsat','Tehlike','Sorun'],0,'Opportunity - Firsat'],['Improve ne demek?',['Gelistirmek','Kotulestirmek','Durdurmak'],0,'Improve - Gelistirmek'],['Interview ne demek?',['Mulakat','Tatil','Parti'],0,'Interview - Mulakat'],['Solution ne demek?',['Cozum','Sorun','Hata'],0,'Solution - Cozum'],['Environment ne demek?',['Cevre','Bina','Araba'],0,'Environment - Cevre'],['Success ne demek?',['Basari','Basarisizlik','Deneme'],0,'Success - Basari'],['Decision ne demek?',['Karar','Soru','Cevap'],0,'Decision - Karar'],['Confident ne demek?',['Ozguvenli','Utangac','Korkak'],0,'Confident - Ozguvenli'],['Responsibility ne demek?',['Sorumluluk','Ozgurluk','Eglence'],0,'Responsibility - Sorumluluk'],['Experience ne demek?',['Deneyim','Hayal','Korku'],0,'Experience - Deneyim']], 'B2':[['Achievement ne demek?',['Basari','Kayip','Hata'],0,'Achievement - Basari'],['Perspective ne demek?',['Bakis Acisi','Resim','Hikaye'],0,'Perspective - Bakis'],['Consequence ne demek?',['Sonuc','Baslangic','Sebep'],0,'Consequence - Sonuc'],['Innovation ne demek?',['Yenilik','Eskilik','Tekrar'],0,'Innovation - Yenilik'],['Motivation ne demek?',['Motivasyon','Yorgunluk','Korku'],0,'Motivation - Motivasyon'],['Challenge ne demek?',['Meydan Okuma','Kolay Is','Dinlenme'],0,'Challenge - Meydan'],['Strategy ne demek?',['Strateji','Sans','Oyun'],0,'Strategy - Strateji'],['Collaboration ne demek?',['Isbirligi','Rekabet','Yalnizlik'],0,'Collaboration - Isbirligi'],['Resilience ne demek?',['Dayaniklilik','Zayiflik','Kiriganlik'],0,'Resilience - Dayaniklilik'],['Negotiate ne demek?',['Pazarlik Etmek','Kabul Etmek','Reddetmek'],0,'Negotiate - Pazarlik']], 'C1':[['Ambiguous ne demek?',['Belirsiz','Acik','Kesin'],0,'Ambiguous - Belirsiz'],['Hypothesis ne demek?',['Hipotez','Sonuc','Kanit'],0,'Hypothesis - Hipotez'],['Paradigm ne demek?',['Paradigma','Sorun','Cozum'],0,'Paradigma - Model'],['Eloquent ne demek?',['Etkili Konusan','Sessiz','Kaba'],0,'Eloquent - Etkili'],['Pragmatic ne demek?',['Pragmatik','Hayalperest','Duygusal'],0,'Pragmatic - Pragmatik'],['Subtle ne demek?',['Ince','Bariz','Kaba'],0,'Subtle - Ince'],['Comprehensive ne demek?',['Kapsamli','Dar','Eksik'],0,'Comprehensive - Kapsamli'],['Inevitably ne demek?',['Kacinilmaz','Belki','Asla'],0,'Inevitably - Kacinilmaz'],['Undermine ne demek?',['Zayiflatmak','Guclendirmek','Desteklemek'],0,'Undermine - Zayiflatmak'],['Sophisticated ne demek?',['Karmasik','Basit','Siradan'],0,'Sophisticated - Karmasik']], 'C2':[['Ubiquitous ne demek?',['Her Yerde','Nadir','Gizli'],0,'Ubiquitous - Her Yerde'],['Ephemeral ne demek?',['Gecici','Kalici','Sonsuz'],0,'Ephemeral - Gecici'],['Connoisseur ne demek?',['Uzman','Acemi','Ogrenci'],0,'Connoisseur - Uzman'],['Mellifluous ne demek?',['Kulaga Hos','Rahatsiz','Sessiz'],0,'Mellifluous - Kulaga Hos'],['Obfuscate ne demek?',['Kafa Karistirmak','Aciklamak','Basitlestirmek'],0,'Obfuscate - Kafa Karistirmak'],['Quintessential ne demek?',['Tipik','Siradan','Farkli'],0,'Quintessential - Tipik'],['Serendipity ne demek?',['Tesadufi Kesif','Planli Is','Kaza'],0,'Serendipity - Tesadufi'],['Perspicacious ne demek?',['Keskin Zekali','Saf','Yavas'],0,'Perspicacious - Keskin'],['Ineffable ne demek?',['Tarif Edilemez','Kolay','Siradan'],0,'Ineffable - Tarif Edilemez'],['Supercilious ne demek?',['Kibirli','Alcakgonullu','Utangac'],0,'Supercilious - Kibirli']] }; return S[ydsSeviye]||S['A1']; }
-function ydsYeniTest(){ ydsListesi=ydsSorulariAl(); ydsIndex=0; ydsDogru=0; document.getElementById('ydsDurum').innerText=ydsSeviye+' Testi Basladi'; ydsSonraki(); }
-function ydsSonraki(){ if(ydsIndex>=ydsListesi.length){ var not=ydsDogru*10; var g=not>=70; document.getElementById('ydsSoru').innerText='BITTI! Dogrun: '+ydsDogru+'/10 - Not: '+not; document.getElementById('ydsSecenekler').innerHTML=''; document.getElementById('ydsSonuc').innerText=g?'GECTIN!':'KALDIN!'; if(g){ try{ var ss=JSON.parse(localStorage.getItem('mrt_sertifikalar')||'[]'); if(!ss.some(function(s){return s.seviye===ydsSeviye})){ ss.push({seviye:ydsSeviye,not:not,tarih:new Date().toLocaleDateString('tr-TR')}); localStorage.setItem('mrt_sertifikalar', JSON.stringify(ss)); } }catch(e){} sertifikaGoster(); } bilemediklerimiGoster(); tekrarOzetGuncelle(); return; } ydsSoru=ydsListesi[ydsIndex]; document.getElementById('ydsSoru').innerText='Soru '+(ydsIndex+1)+'/10 - '+ydsSoru[0]; document.getElementById('ydsSecenekler').innerHTML=ydsSoru[1].map(function(o,i){ return '<button class="btn" onclick="ydsCevap('+i+')">'+o+'</button>'; }).join(''); document.getElementById('ydsSonuc').innerText=''; ydsIndex++; }
-function ydsCevap(a){ if(a===ydsSoru[2]){ document.getElementById('ydsSonuc').innerText='Dogru!'; ydsDogru++; puan+=10; document.getElementById('puan').innerText=puan; } else { document.getElementById('ydsSonuc').innerText='Yanlis. Dogru: '+ydsSoru[1][ydsSoru[2]]; bilemediklerimeEkle(ydsSoru[3]); } }
-function bilemediklerimiGoster(){ bilemediklerim=getBilemediklerim(); var el=document.getElementById('bilemediklerim'); if(!el) return; el.innerHTML=!bilemediklerim.length?'Henuz yok.':bilemediklerim.map(function(k){ return '<div class="word"><b>'+k.kelime+'</b></div>'; }).join(''); }
-function bilemediklerimiOku(){ bilemediklerim=getBilemediklerim(); if(!bilemediklerim.length){ alert('Yok!'); return; } sesliOku(bilemediklerim.map(function(k){return k.kelime.split(' - ')[0]}).join('. ')); }
-function bilemediklerimiTemizle(){ bilemediklerim=[]; saveBilemediklerim(); bilemediklerimiGoster(); tekrarOzetGuncelle(); }
-function dikteYeni(){ dikteListesi=karistir(window.mevcutKelimeListesi||[['Hello','Merhaba']]); dikteIndex=0; dikteDogru=0; dikteYanlis=0; document.getElementById('dikteDogru').innerText='0'; document.getElementById('dikteYanlis').innerText='0'; document.getElementById('dikteNo').innerText='1'; dikteDinle(); }
-function dikteDinle(){ if(!dikteListesi[dikteIndex]) return; sesliOku(dikteListesi[dikteIndex][0]); }
-function dikteKontrol(){ var y=(document.getElementById('dikteInput').value||'').trim().toLowerCase(); var d=(dikteListesi[dikteIndex][0]||'').toLowerCase(); if(!y) return; if(y===d){ document.getElementById('dikteSonuc').innerText='Dogru!'; dikteDogru++; document.getElementById('dikteDogru').innerText=dikteDogru; puan+=10; document.getElementById('puan').innerText=puan; } else { document.getElementById('dikteSonuc').innerText='Yanlis. Dogrusu: '+dikteListesi[dikteIndex][0]; dikteYanlis++; document.getElementById('dikteYanlis').innerText=dikteYanlis; } dikteIndex++; if(dikteIndex>=dikteListesi.length){ document.getElementById('dikteSonuc').innerText+=' | Bitti!'; return; } document.getElementById('dikteNo').innerText=dikteIndex+1; document.getElementById('dikteInput').value=''; setTimeout(dikteDinle,600); }
-function benzerlik(a,b){ a=a.toLowerCase(); b=b.toLowerCase(); if(a===b) return 100; var m=Math.max(a.length,b.length); var f=0; for(var i=0;i<m;i++){ if(a[i]!==b[i]) f++; } return Math.max(0,Math.round(100-(f/m)*100)); }
-function telYeni(){ telListesi=karistir(window.mevcutKelimeListesi||[['Hello','Merhaba']]); telIndex=0; telGoster(); }
-function telGoster(){ var k=telListesi[telIndex]||['Hello','Merhaba']; document.getElementById('telKelime').innerText=k[0]; document.getElementById('telAnlam').innerText=k[1]; document.getElementById('telDuyulan').innerText=''; document.getElementById('telSonuc').innerText=''; }
-function telDinle(){ sesliOku(document.getElementById('telKelime').innerText); }
-function telKonus(){ var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ alert('Mikrofon yok'); return; } var r=new SR(); r.lang='en-US'; r.onresult=function(e){ var du=e.results[0][0].transcript.trim(); var he=document.getElementById('telKelime').innerText; var p=benzerlik(du,he); document.getElementById('telDuyulan').innerText='Duydugum: '+du; document.getElementById('telSonuc').innerText='Puanin: %'+p; if(p>=70){ puan+=10; document.getElementById('puan').innerText=puan; telIndex++; if(telIndex<telListesi.length) setTimeout(telGoster,1500); } }; r.start(); }
-function sertifikaGoster(){ try{ var ss=JSON.parse(localStorage.getItem('mrt_sertifikalar')||'[]'); var el=document.getElementById('sertifikaAlani'); el.innerHTML=!ss.length?'<p>Henuz sertifikan yok.</p>':ss.map(function(s){ return '<div class="sert"><h2>BASARI SERTIFIKASI</h2><p>Mert ile Ingilizce</p><h3>'+s.seviye+'</h3><p>Puan: '+s.not+' | Tarih: '+s.tarih+'</p></div><br>'; }).join(''); }catch(e){} }
-function sertifikaIndir(){ window.print(); }
-function hikayeler(){ return [{baslik:'1 - Mert and the Lost Dog',seviye:'A1',ing:'Mert walks in the park. He sees a small dog.',tr:'Mert parkta yuruyor. Kucuk kopek goruyor.',soru:'Mert ne buluyor?',sec:['Kucuk kopek','Kedi','Kitap'],dogru:0},{baslik:'2 - Emma and the Rain',seviye:'A1',ing:'Emma goes to school. It rains.',tr:'Emma okula gidiyor. Yagmur yagiyor.',soru:'Emmanin neyi yok?',sec:['Semsiyesi','Kitabi','Cantasi'],dogru:0},{baslik:'3 - Magic Book',seviye:'A2',ing:'Ali finds an old book.',tr:'Ali eski kitap buluyor.',soru:'Kitap ne diyor?',sec:['Beni oku','Beni kapat','Beni at'],dogru:0},{baslik:'4 - Trip to London',seviye:'A2',ing:'Mert and Emma go to London.',tr:'Mert ve Emma Londraya gidiyor.',soru:'Nereye gidiyor?',sec:['Londraya','Parise','Ankaraya'],dogru:0},{baslik:'5 - Brave Student',seviye:'B1',ing:'Ayse answers in English.',tr:'Ayse Ingilizce cevap veriyor.',soru:'Neden alkislaniyor?',sec:['Ingilizce cevap verdigi icin','Kostugu icin','Uyudugu icin'],dogru:0},{baslik:'6 - Job Interview',seviye:'B1',ing:'Mehmet has a job interview.',tr:'Mehmetin is gorusmesi var.',soru:'Ne aliyor?',sec:['Isi','Arabayi','Evi'],dogru:0},{baslik:'7 - Innovation',seviye:'B2',ing:'Engineer makes an app.',tr:'Muhendis uygulama yapiyor.',soru:'Ne yapiyor?',sec:['Uygulama','Araba','Ev'],dogru:0},{baslik:'8 - Mountain',seviye:'B2',ing:'Friends climb mountain.',tr:'Arkadaslar daga tirmaniyor.',soru:'Ne yapiyor?',sec:['Daga tirmaniyor','Denize giriyor','Uyuyor'],dogru:0},{baslik:'9 - Letter',seviye:'C1',ing:'Sara gets a letter. She wins scholarship.',tr:'Sara mektup aliyor. Burs kazandi.',soru:'Mektup ne diyor?',sec:['Burs kazandin','Kaybettin','Okul kapandi'],dogru:0},{baslik:'10 - Serendipity',seviye:'C2',ing:'Mert finds a book that changes his life.',tr:'Mert hayatini degistiren kitap buluyor.',soru:'Ne buluyor?',sec:['Hayatini degistiren kitap','Kedi','Araba'],dogru:0}]; }
-function hikayeleriGoster(){ document.getElementById('hikayeListesi').innerHTML=hikayeler().map(function(hk,i){ return '<div class="hikaye"><h3>'+hk.baslik+' - '+hk.seviye+'</h3><p><b>English:</b><br>'+hk.ing+'</p><button class="btn y" onclick="sesliOku(\''+hk.ing.replace(/\'/g,'')+'\')">Dinle</button><p><b>Turkce:</b><br>'+hk.tr+'</p><p><b>Soru:</b> '+hk.soru+'</p><div>'+hk.sec.map(function(s,j){ return '<button class="btn" onclick="hikayeCevap('+i+','+j+')">'+s+'</button>'; }).join('')+'</div><p id="hikayeSonuc'+i+'"></p></div>'; }).join(''); }
-function hikayeCevap(i,j){ var h=hikayeler()[i]; var el=document.getElementById('hikayeSonuc'+i); if(j===h.dogru){ el.innerText='Dogru! +20 puan.'; puan+=20; document.getElementById('puan').innerText=puan; try{localStorage.setItem('mrt_puan',puan)}catch(e){} hikayeOkunan++; document.getElementById('hikayeSayac').innerText=hikayeOkunan; } else el.innerText='Yanlis. Tekrar oku.'; }
-seriGuncelle(); gununKelimesi(); seviyeSec('A1'); ydsListele(); bilemediklerim=getBilemediklerim(); bilemediklerimiGoster(); kaldigimYeriGoster(); sertifikaGoster(); hikayeleriGoster(); sesButonlariniGuncelle(); emmaHafizaKaydet(); tekrarOzetGuncelle();
-document.getElementById('davetEkrani').style.display='flex';
-try{ var p=new URLSearchParams(window.location.search); var d=p.get('davet'); if(d){ document.getElementById('davetInput').value=d.toUpperCase(); } }catch(e){}
-document.getElementById('davetBtn').addEventListener('click', function(){ davetOlustur(); });
-</script>
-<script src="words.js"></script>
-</body></html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mert ile Ingilizce</title>
+  <meta name="description" content="Mert ile Ingilizce ogrenme uygulamasi ve 3 yonlu sozluk">
+  <meta name="theme-color" content="#6C5CE7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mert İng">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <style>
+    body{margin:0;background:#eef0ff;font-family:sans-serif;padding:20px;padding-bottom:80px}
+    header{background:linear-gradient(135deg,#6C5CE7,#00C9A7);color:#fff;padding:16px;text-align:center;border-radius:16px}
+    nav{display:flex;gap:6px;padding:10px 0;overflow-x:auto}
+    nav button{flex:1;min-width:90px;border:0;padding:11px;border-radius:14px;background:#fff;font-weight:bold;cursor:pointer}
+    nav button.on{background:#6C5CE7;color:#fff}
+    .card{background:#fff;margin:12px 0;padding:16px;border-radius:18px;display:none}
+    .card.aktif{display:block}
+    .btn{background:#6C5CE7;color:#fff;border:0;padding:13px;border-radius:12px;width:100%;font-weight:bold;margin-top:10px;cursor:pointer}
+    .btn:disabled{opacity:.85;cursor:default}
+    .btn.g{background:#00C9A7}
+    .btn.y{background:#FFA502}
+    .btn.kirmizi{background:#FF4757}
+    input{width:100%;padding:11px;border:2px solid #eee;border-radius:12px;margin-top:8px;box-sizing:border-box}
+    .word{background:#f8f7ff;border:2px solid #eee;padding:10px;border-radius:12px;margin:6px 0;cursor:pointer}
+    .box{background:#f8f7ff;padding:12px;border-radius:12px;margin-top:10px}
+    .chat{height:320px;overflow-y:auto;background:#f8f7ff;padding:10px;border-radius:12px}
+    .msg{padding:9px 12px;border-radius:14px;margin:6px 0;max-width:85%;line-height:1.45}
+    .msg.emma{background:#fff;border:1px solid #e0dcff}
+    .msg.ben{background:#6C5CE7;color:#fff;margin-left:auto}
+    .sert{position:relative;border:8px double #b45309;outline:3px solid #f59e0b;outline-offset:-14px;background:radial-gradient(circle at top,#fffef7,#fef3c7 55%,#fde68a 100%);padding:34px 26px;text-align:center;border-radius:18px;box-shadow:0 14px 36px rgba(180,83,9,.22);color:#1e293b;overflow:hidden}
+    .sert-ust-serit{display:inline-block;background:linear-gradient(90deg,#92400e,#d97706,#92400e);color:#fff;padding:6px 22px;border-radius:30px;font-size:12px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;margin-bottom:10px}
+    .sert-baslik{font-family:Georgia,serif;font-size:28px;color:#78350f;margin:8px 0 4px;letter-spacing:1.5px}
+    .sert-isim{font-family:Georgia,serif;font-size:26px;font-weight:bold;color:#0f172a;border-bottom:2px solid #d97706;display:inline-block;padding:4px 24px;margin:10px 0}
+    .sert-rozet-kutu{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:14px 0}
+    .sert-chip{background:#fff;border:2px solid #f59e0b;border-radius:12px;padding:8px 16px;font-weight:bold;color:#78350f}
+    .sert-alt{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;padding-top:14px;border-top:1px dashed #d97706;font-size:13px;color:#475569;gap:12px;flex-wrap:wrap}
+    .yds-bar-dis{width:100%;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0}
+    .yds-bar-ic{height:100%;width:0%;background:linear-gradient(90deg,#6C5CE7,#00C9A7);transition:width .25s ease}
+    .hikaye{border:2px solid #eee;border-radius:14px;padding:14px;margin:12px 0;background:#f8f7ff}
+    .kodBuyuk{background:#6C5CE7;color:#fff;padding:16px;border-radius:14px;text-align:center;font-size:22px;font-weight:bold;margin-top:12px;word-break:break-all}
+    .es{color:#00C9A7;font-weight:bold}
+    .zit{color:#FF4757;font-weight:bold}
+    .kartBuyuk{background:linear-gradient(135deg,#6C5CE7,#00C9A7);color:#fff;padding:22px;border-radius:18px;text-align:center;margin-top:12px}
+    #sesYuzer{position:fixed;right:14px;bottom:14px;z-index:9998;background:#FF4757;color:#fff;border:0;padding:14px 16px;border-radius:50px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+    #sesYuzer.acik{background:#00C9A7}
+    @media print{
+      body{background:#fff;padding:0}
+      header,nav,#anaNav,#sesYuzer,#davetEkrani,#tekrarKutusu,#devamKutusu,.no-print{display:none!important}
+      .card{display:none!important}
+      #sayfa9{display:block!important;margin:0;padding:0}
+      #sayfa9 h2,#sayfa9 .btn,#sertifikaIsimKutu{display:none!important}
+      .sert{box-shadow:none;page-break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="text-align:center;padding:12px;background:#22c55e;border-radius:12px;margin:10px">
+    <a href="sozluk.html" style="color:black;font-weight:bold;font-size:20px;text-decoration:none">📖 SÖZLÜK - TR/ENG • ENG/TR • ENG/ENG (5.150+ Benzersiz Kelime + AI)</a>
+  </div>
 
+  <button id="sesYuzer" class="acik" onclick="sesAcKapaIstegim()">🔊 SES: ACIK</button>
+
+  <div id="davetEkrani" style="position:fixed;inset:0;background:linear-gradient(135deg,#6C5CE7,#00C9A7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto">
+    <div style="background:#fff;width:100%;max-width:420px;padding:22px;border-radius:20px;text-align:center">
+      <h1 id="girisBaslik" onclick="baslikGizliKurtarDokun()" style="user-select:none;cursor:default">Mert ile Ingilizce</h1>
+      <p>1.Yol - Davetiye ile gir</p>
+      <input id="davetInput" placeholder="Davetiye kodunu yaz (veya bos birakip gir)">
+      <button class="btn g" type="button" onclick="davetGiris()">DAVETIYE ILE GIR</button>
+      <p id="davetHata" style="color:red;font-weight:bold"></p>
+      <div style="margin:4px 0 8px">
+        <button type="button" onclick="ogrenciKodYardimAcKapa()" style="background:none;border:0;color:#64748b;font-size:12px;text-decoration:underline;cursor:pointer">Davetiye kodumu unuttum / bulamıyorum</button>
+        <div id="ogrenciKodYardimKutu" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-top:6px;text-align:left;font-size:12px;color:#334155;line-height:1.5">
+          <b>Kodunu unuttuysan 2 yolun var:</b><br>
+          1) Yöneticiden adını söyleyerek sana özel <code>MRT-...</code> kodunu tekrar göndermesini isteyebilirsin.<br>
+          2) Veya yukarıdaki kutuyu <b>boş bırakıp</b> "DAVETİYE İLE GİR" butonuna basarak devam edebilirsin — aynı cihazdaki puanların ve sertifikaların korunur.
+        </div>
+      </div>
+      <hr>
+      <p ondblclick="yoneticiKurtarAc()" style="user-select:none">2.Yol - Yonetici</p>
+      <div id="yoneticiKurulumKutusu" style="display:none;background:#E8FFF5;border:2px solid #00C9A7;padding:12px;border-radius:12px;margin-bottom:10px;text-align:left">
+        <b style="color:#0f766e">🔐 İlk Kurulum: Yönetici Şifreni Belirle</b>
+        <p style="font-size:12px;margin:4px 0 6px;color:#334155">Henüz yönetici şifresi tanımlanmamış. En az 6 karakterli şifreni belirlediğinde sadece senin göreceğin özel bir <b>Kurtarma Kodu</b> da otomatik oluşturulur.</p>
+        <input id="kurulumSifreInput" placeholder="Yeni yonetici sifresi (en az 6 karakter)" type="password" style="margin-top:4px">
+        <input id="kurulumSifreTekrar" placeholder="Sifreyi tekrar yaz" type="password">
+        <button class="btn g" type="button" onclick="yoneticiIlkKurulum()">YONETICI SIFRESINI OLUSTUR</button>
+      </div>
+      <div id="yoneticiGirisKutusu">
+        <input id="yoneticiSifreInput" placeholder="Yonetici sifreni yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiGiris()">
+        <button class="btn" type="button" onclick="yoneticiGiris()">YONETICI GIRISI</button>
+      </div>
+      <div id="yoneticiKurtarmaKutusu" style="display:none;background:#FEF3C7;border:2px solid #F59E0B;padding:12px;border-radius:12px;margin-top:10px;text-align:left">
+        <b style="color:#92400e">🔑 Yönetici Şifre Kurtarma</b>
+        <p style="font-size:12px;margin:4px 0 6px;color:#475569">Yönetici panelinden aldığın gizli kurtarma kodunu ve yeni şifreni gir.</p>
+        <input id="kurtarmaKoduInput" placeholder="Kurtarma kodu (Orn: KRT-XXXX-XXXX-XXXX)" style="margin-top:4px">
+        <input id="kurtarYeniSifre" placeholder="Yeni yonetici sifresi (en az 6 karakter)" type="password">
+        <input id="kurtarYeniSifreTekrar" placeholder="Yeni sifreni tekrar yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiKurtarGonder()">
+        <button class="btn g" type="button" onclick="yoneticiKurtarGonder()">SIFREYI KURTAR VE GIR</button>
+        <button class="btn" type="button" style="background:#64748b" onclick="yoneticiKurtarKapat()">Geri Don</button>
+        <p id="kurtarmaHata" style="font-weight:bold;margin:6px 0 0;font-size:13px"></p>
+      </div>
+      <p id="yoneticiHata" style="color:red;font-weight:bold"></p>
+    </div>
+  </div>
+
+  <header>
+    <h1>Mert ile Ingilizce Ogreniyorum</h1>
+    <p>Seviye: <b id="seviyeAd">A1</b> | Puan: <span id="puan">0</span> | Seri: <span id="seri">0</span> gun</p>
+    <p id="gununKelimesiUst" style="background:rgba(255,255,255,.25);padding:8px;border-radius:10px;margin:6px 0 0">Gunun Kelimesi yukleniyor...</p>
+    <button id="sesUstBtn" class="btn" type="button" onclick="sesAcKapaIstegim()" style="background:#fff;color:#6C5CE7;width:auto;padding:8px 16px;margin-top:8px">🔊 SES: ACIK - Bas Kapat</button>
+    <p id="sesDurumUst" style="font-size:12px;margin:4px 0">Ses: Acik</p>
+    <div style="margin-top:8px">
+      <button type="button" id="ustMod-tr-eng" onclick="setMod('tr-eng')" style="background:#fff;color:#000;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">🇹🇷 TR → ENG</button>
+      <button type="button" id="ustMod-eng-tr" onclick="setMod('eng-tr')" style="background:#0f172a;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">🇬🇧 ENG → TR</button>
+      <button type="button" id="ustMod-eng-eng" onclick="setMod('eng-eng')" style="background:#22c55e;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">📘 ENG → ENG</button>
+    </div>
+    <div style="margin-top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+      <button id="pwaKurBtn" class="btn g" type="button" onclick="pwaKurTikla()" style="width:auto;padding:8px 16px;margin-top:0;background:#0f172a">📲 Telefona Kur (PWA)</button>
+      <button class="btn y" type="button" onclick="goster('sayfa12')" style="width:auto;padding:8px 16px;margin-top:0">📖 Kullanım Kılavuzu</button>
+      <button class="btn kirmizi" type="button" onclick="cikisYap()" style="width:auto;padding:8px 18px;margin-top:0">CIKIS YAP</button>
+    </div>
+  </header>
+
+  <div id="offlineBanner" class="no-print" style="display:none;position:fixed;left:14px;bottom:14px;z-index:9998;background:#f59e0b;color:#0f172a;padding:10px 14px;border-radius:12px;font-weight:bold;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)">
+    📡 Çevrimdışı Mod — Kayıtlı dersler ve yerel sözlük aktif
+  </div>
+
+  <div id="pwaModal" class="no-print" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.65);align-items:center;justify-content:center;padding:16px">
+    <div style="background:#fff;width:100%;max-width:420px;padding:22px;border-radius:18px;text-align:left;color:#0f172a">
+      <h3 style="margin-top:0;color:#6C5CE7">📲 Telefona Uygulama Olarak Kur (PWA)</h3>
+      <div id="pwaModalIcerik" style="line-height:1.6;font-size:14px"></div>
+      <button class="btn g" type="button" onclick="pwaModalKapat()">Anladım, Kapat</button>
+    </div>
+  </div>
+
+  <div id="tekrarKutusu" style="display:none;background:#E8FFF5;border:2px solid #00C9A7;padding:14px;border-radius:16px;margin:10px 0">
+    <h2 style="margin:0">🔁 Bugun Tekrarin Var!</h2>
+    <p id="tekrarYazi"></p>
+    <button class="btn g" type="button" onclick="tekrarBaslat()">Tekrara Basla</button>
+    <button class="btn" type="button" onclick="tekrarKapat()">Sonra Hatirlat</button>
+  </div>
+
+  <div id="devamKutusu" style="display:none;background:#FFF9E6;border:2px solid #FFA502;padding:14px;border-radius:16px;margin:10px 0">
+    <h2 style="margin:0">Hos geldin, kaldigin yerden devam edelim mi?</h2>
+    <p id="devamYazi"></p>
+    <button class="btn g" type="button" onclick="kaldigimYerdenDevam()">Evet, Devam Et</button>
+    <button class="btn" type="button" onclick="devamKapat()">Bastan Basla</button>
+  </div>
+
+  <nav id="anaNav">
+    <button onclick="goster('sayfa1')" id="b-sayfa1" class="on">1-Seviye</button>
+    <button onclick="goster('sayfa2')" id="b-sayfa2">2-Kelime</button>
+    <button onclick="goster('sayfa3')" id="b-sayfa3">3-Zamanlar</button>
+    <button onclick="goster('sayfa4')" id="b-sayfa4">4-Emma</button>
+    <button onclick="goster('sayfa5')" id="b-sayfa5">5-Test</button>
+    <button onclick="goster('sayfa6')" id="b-sayfa6">6-YDS</button>
+    <button onclick="goster('sayfa7')" id="b-sayfa7">7-Dikte</button>
+    <button onclick="goster('sayfa8')" id="b-sayfa8">8-Telaffuz</button>
+    <button onclick="goster('sayfa9')" id="b-sayfa9">9-Sertifika</button>
+    <button onclick="goster('sayfa10')" id="b-sayfa10">10-Hikaye</button>
+    <button onclick="goster('sayfa12')" id="b-sayfa12">📖 Kılavuz</button>
+  </nav>
+
+  <div id="sayfa1" class="card aktif">
+    <h2>1 - SEVIYE SEC</h2>
+    <button class="btn" type="button" onclick="seviyeSec('A1')">A1 - Baslangic</button>
+    <button class="btn" type="button" onclick="seviyeSec('A2')">A2 - Temel</button>
+    <button class="btn" type="button" onclick="seviyeSec('B1')">B1 - Orta</button>
+    <button class="btn" type="button" onclick="seviyeSec('B2')">B2 - Orta Ustu</button>
+    <button class="btn" type="button" onclick="seviyeSec('C1')">C1 - Ileri</button>
+    <button class="btn" type="button" onclick="seviyeSec('C2')">C2 - Usta</button>
+    <p id="aciklama" class="box">A1 secili</p>
+    <p id="secimOnay" style="color:green;font-weight:bold"></p>
+    <div class="box">
+      <h3>🔁 Akilli Tekrar</h3>
+      <p id="tekrarOzet">Henuz tekrar yok</p>
+      <button class="btn g" type="button" onclick="tekrarBaslat()">Bugun Tekrar Var mi? Bak</button>
+    </div>
+    <div class="box">
+      <h3>Gunluk Serin</h3>
+      <p>Seri: <b id="seri2">0</b> gun | Puan: <b id="puan2">0</b></p>
+      <p id="rozet">Rozet: -</p>
+    </div>
+    <div class="box" style="background:#FFF9E6;border:2px solid #FFA502">
+      <h3>💾 İlerleme Yedeği (Başka Cihaza Taşı)</h3>
+      <p style="font-size:13px;margin:4px 0 8px">Puanını, serini, Akıllı Tekrar listeni ve sertifikalarını tek dosya olarak indirip başka tarayıcıya aktarabilirsin.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn y" type="button" style="flex:1;margin-top:0" onclick="ilerlemeYedekle()">💾 İlerlemeni İndir</button>
+        <button class="btn" type="button" style="flex:1;margin-top:0;background:#0f172a" onclick="document.getElementById('yedekDosyaInput').click()">📂 Yedekten Yükle</button>
+      </div>
+      <input id="yedekDosyaInput" type="file" accept=".json,application/json" style="display:none" onchange="ilerlemeYukle(event)">
+      <p id="yedekDurum" style="font-size:13px;font-weight:bold;margin:6px 0 0"></p>
+    </div>
+    <button class="btn g" type="button" onclick="goster('sayfa2')">Kelimeye Git</button>
+    <button class="btn y" type="button" onclick="sesTesti()">Ses Test Et</button>
+    <button class="btn" type="button" onclick="sesAcKapaIstegim()" id="sesBtn1">🔊 Ses: Acik</button>
+    <button class="btn kirmizi" type="button" onclick="cikisYap()">CIKIS YAP</button>
+  </div>
+
+  <div id="sayfa2" class="card">
+    <h2>2 - <span id="kelimeBaslik">A1</span> Kelimeler - ES + ZIT</h2>
+    <button class="btn g" type="button" onclick="esZitModuBaslat()">ES + ZIT KARTLARI</button>
+    <div id="esZitKart" style="display:none">
+      <div class="kartBuyuk">
+        <div id="esZitKelime" style="font-size:28px;font-weight:bold">Happy</div>
+        <div id="esZitTr">Mutlu</div>
+        <div id="esZitCevap" style="display:none;background:#fff;color:#333;padding:14px;border-radius:12px;margin-top:12px"></div>
+        <button class="btn y" type="button" onclick="esZitAc()">ES + ZIT'i Goster</button>
+        <button class="btn" type="button" onclick="esZitDinle()">Sesli Dinle</button>
+        <button class="btn g" type="button" onclick="esZitSonraki()">Sonraki Kelime</button>
+      </div>
+      <p style="text-align:center">Kart: <b id="esZitNo">1/20</b> | Bildigim: <b id="esZitBildim">0</b></p>
+      <button class="btn" type="button" onclick="esZitBildim()">Bildim +10 Puan</button>
+    </div>
+
+    <button class="btn y" type="button" onclick="esZitTestiBaslat()">ES mi ZIT mi? Testi Baslat</button>
+    <div id="esZitTestAlani" style="display:none" class="box">
+      <p id="esZitTestSoru" style="font-weight:bold"></p>
+      <div id="esZitTestSecenek"></div>
+      <p id="esZitTestSonuc" style="font-weight:bold"></p>
+      <button class="btn" type="button" onclick="esZitTestSonraki()">Sonraki</button>
+    </div>
+
+    <div class="box" style="background:#E8FFF5;border:2px solid #00C9A7">
+      <h3>🔎 3 Yönlü Aktif Sözlük (5.150+ Benzersiz Kelime + AI Tanım)</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <button type="button" id="sozlukMod-tr-eng" onclick="setMod('tr-eng')" style="flex:1;padding:8px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:#fff;color:#0f172a">TR → ENG</button>
+        <button type="button" id="sozlukMod-eng-tr" onclick="setMod('eng-tr')" style="flex:1;padding:8px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:#0f172a;color:#fff">ENG → TR</button>
+        <button type="button" id="sozlukMod-eng-eng" onclick="setMod('eng-eng')" style="flex:1;padding:8px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:#22c55e;color:#fff">ENG → ENG</button>
+      </div>
+      <p id="sozlukModBilgi" style="font-size:13px;margin:4px 0;color:#0f766e;font-weight:bold">Aktif Yön: TR → ENG (Türkçe veya İngilizce yaz)</p>
+      <div style="display:flex;gap:6px">
+        <input id="hizliSozlukInput" placeholder="Kelime yaz (örn: basari, resilient, foot)..." style="margin:0" oninput="sozlukteHizliAra()" onkeydown="if(event.key==='Enter') sozlukteAiAra()">
+        <button id="aiSozlukBtn" class="btn" type="button" style="width:auto;margin:0;padding:10px 14px;background:#0f172a;white-space:nowrap" onclick="sozlukteAiAra()">✨ AI Çeviri</button>
+      </div>
+      <div id="hizliSozlukSonuc" style="margin-top:8px"></div>
+    </div>
+
+    <h3>Seviye Kelime Listesi</h3>
+    <div id="kelimeler"></div>
+    <button class="btn g" type="button" onclick="tumunuOku()">Tumunu Dinle</button>
+    <button class="btn y" type="button" onclick="tumEsZitOku()">Tum ES + ZIT'i Dinle</button>
+  </div>
+
+  <div id="sayfa3" class="card">
+    <h2>3 - Zamanlar ve Dil Bilgisi (Detayli Anlatim + Alistirma)</h2>
+    <div id="gramerKutu" class="box"></div>
+    <button class="btn y" type="button" onclick="zamanAnlatDinle()">🔊 Anlatimi ve Ornekleri Dinle</button>
+    <div id="duzensizFiilKutu" class="box" style="background:#FFF9E6;border:2px solid #FFA502;margin-top:14px"></div>
+  </div>
+
+  <div id="sayfa4" class="card">
+    <h2>4 - Emma - Yapay Zeka Ingilizce Ogretmeni</h2>
+    <p id="sesDurumEmma" style="background:#FFF9E6;padding:10px;border-radius:10px;font-weight:bold;text-align:center">
+      AI Modu: Aktif | <span id="emmaHafiza">Henuz tanismadik</span>
+    </p>
+    <div style="display:flex;gap:6px">
+      <button class="btn g" type="button" onclick="emmaBaslat()">Sohbeti Baslat</button>
+      <button class="btn y" type="button" onclick="sesAcKapaIstegim()" id="sesBtn">🔊 Ses: Acik</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn" type="button" style="background:#FFA502" onclick="emmaYavas()">🐢 Yavas / Normal</button>
+      <button class="btn" type="button" style="background:#0f172a" onclick="emmaTekrar()">🔁 Tekrar Dinle</button>
+      <button class="btn g" type="button" onclick="emmaTurkce()">🇹🇷 Turkce Anlat</button>
+    </div>
+    <button class="btn" type="button" style="background:#6C5CE7" onclick="emmaYeniKonu()">✨ Yeni Konu / Rol Oyunu Sor</button>
+    <button class="btn" type="button" onclick="emmaHafizayiSifirla()">Sohbeti ve Hafizayi Sifirla</button>
+    <p style="text-align:center;font-size:12px">Hiz: <b id="hizGosterge">Normal</b> | Son cumle: <span id="sonCumleGosterge">-</span></p>
+    <div id="emmaChat" class="chat"></div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input id="emmaInput" placeholder="Ingilizce veya Turkce yaz..." style="margin:0" onkeydown="if(event.key==='Enter') emmaGonder()">
+      <button class="btn g" type="button" style="width:90px;margin:0" onclick="emmaGonder()">Gonder</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn" type="button" onclick="emmaHazirCevap('My name is Mert, I want to practice speaking.')">Adim Mert</button>
+      <button class="btn" type="button" onclick="emmaHazirCevap('I like football and reading books.')">Futbol Seviyorum</button>
+      <button class="btn" type="button" onclick="emmaHazirCevap('Can we practice a job interview?')">Mulakat Pratigi</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="mikDurumBtn" type="button" style="flex:1;margin-top:0;background:#00C9A7" onclick="mikrofonAcKapa()">🎙️ Mikrofon: AÇIK (Bas Kapat)</button>
+      <button class="btn" id="emmaMikBtn" type="button" style="flex:1;margin-top:0;background:#FF4757" onclick="emmaMikrofon()">🎤 Bas ve Konuş</button>
+    </div>
+    <p id="emmaMikDurum" style="text-align:center;font-size:12px;color:#0f766e;font-weight:bold;margin:6px 0 0">Mikrofon kullanıma hazır — İstediğin zaman açıp kapatabilirsin.</p>
+    <p id="emmaDinliyor" style="text-align:center;font-weight:bold;color:#6C5CE7"></p>
+  </div>
+
+  <div id="sayfa5" class="card">
+    <h2>5 - Seviye Testi</h2>
+    <p>Soru <span id="soruNo">1/10</span> | Dogru: <span id="dogruSay">0</span></p>
+    <p id="soru" style="font-weight:bold"></p>
+    <div id="secenekler"></div>
+    <p id="sonuc" style="font-weight:bold"></p>
+    <button class="btn" type="button" onclick="sonrakiSoru()">Sonraki Soru</button>
+    <button class="btn y" type="button" onclick="yeniKarisikTest()">Yeni Test Olustur</button>
+  </div>
+
+  <div id="sayfa6" class="card">
+    <h2>6 - Gercek YDS Sinavi + Akilli Tekrar</h2>
+    <p>YDS Seviyen: <b id="ydsSeviyeAd">A1</b></p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('A1')">A1</button>
+      <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('A2')">A2</button>
+      <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('B1')">B1</button>
+      <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('B2')">B2</button>
+      <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('C1')">C1</button>
+      <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('C2')">C2</button>
+    </div>
+    <button class="btn g" type="button" onclick="ydsYeniTest()">YDS Sınavını Başlat (25 Soru — Gerçek Sınav Formatı)</button>
+    <button class="btn" type="button" style="background:#0f172a" onclick="ydsAiYeniTest()">✨ AI ile Yeni 25 Soruluk YDS Sınavı Üret</button>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      <button id="ydsZamanModBtn" class="btn y" type="button" style="flex:1;margin-top:0" onclick="ydsZamanModuDegistir()">⏱️ Sınav Süresi: Süresiz (45 dk Sayacı Aç)</button>
+      <span id="ydsSayac" style="display:none;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-weight:bold;font-size:16px">⏱️ 45:00</span>
+    </div>
+    <p id="ydsDurum" style="font-weight:bold"></p>
+    <div id="ydsIlerlemeKutu" style="display:none">
+      <div class="yds-bar-dis"><div id="ydsIlerlemeBar" class="yds-bar-ic"></div></div>
+      <p id="ydsIlerlemeYazi" style="font-size:12px;color:#475569;margin:0 0 8px;text-align:right"></p>
+    </div>
+
+    <div id="ydsParagrafKutu" class="box" style="display:none;background:#FFF9E6;border:2px solid #FFA502">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b id="ydsPasajBaslik" style="font-size:16px"></b>
+        <button type="button" onclick="ydsPasajDinle()" style="border:0;background:#6C5CE7;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:bold">🔊 Paragrafi Dinle</button>
+      </div>
+      <p id="ydsPasajMetin" style="line-height:1.65;margin-bottom:0"></p>
+    </div>
+
+    <p id="ydsSoru" style="font-weight:bold;margin-top:12px"></p>
+    <div id="ydsSecenekler"></div>
+    <p id="ydsSonuc" style="font-weight:bold"></p>
+    <div id="ydsAnaliz" class="box" style="display:none;background:#f1f5f9"></div>
+    <button class="btn" type="button" onclick="ydsSonraki()">Sonraki Soru</button>
+
+    <div class="box" style="background:#E8FFF5;border:2px solid #00C9A7">
+      <h3>🔁 Akilli Tekrar (Yanlislarin Aninda Buraya Duser)</h3>
+      <p id="tekrarOzet2">Yukleniyor...</p>
+      <div id="tekrarAlani" style="display:none">
+        <p id="tekrarSoru" style="font-weight:bold"></p>
+        <div id="tekrarSecenek"></div>
+        <p id="tekrarSonuc" style="font-weight:bold"></p>
+        <button class="btn" type="button" onclick="tekrarSonraki()">Sonraki Tekrar</button>
+      </div>
+      <button class="btn g" type="button" onclick="tekrarBaslat()">Tekrari Baslat</button>
+    </div>
+
+    <h3>Bilemediklerim / Yanlislarim</h3>
+    <div id="bilemediklerim" class="box">Henuz yok.</div>
+    <button class="btn y" type="button" onclick="bilemediklerimiOku()">Bilemediklerimi Dinle</button>
+    <button class="btn" type="button" onclick="bilemediklerimiTemizle()">Listeyi Temizle</button>
+
+    <h3>Seviye YDS Kelimeleri</h3>
+    <div id="ydsKelimeler"></div>
+  </div>
+
+  <div id="sayfa7" class="card">
+    <h2>7 - Dikte (Duydugunu Yaz)</h2>
+    <p>Seviyen: <b id="dikteSeviye">A1</b> - Kelime: <span id="dikteNo">1/10</span></p>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="btn" type="button" style="flex:1;margin-top:0" onclick="dikteKaynakSec('seviye')">Seviye Kelimeleri</button>
+      <button class="btn" type="button" style="flex:1;margin-top:0;background:#0f172a" onclick="dikteKaynakSec('genel')">Genel Sozluk (11.000+)</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn y" type="button" style="flex:1" onclick="dikteDinle(false)">🔊 Kelimeyi Dinle</button>
+      <button class="btn" type="button" style="flex:1;background:#6C5CE7" onclick="dikteDinle(true)">🐢 Yavas Dinle</button>
+    </div>
+    <p id="dikteSesDurum" style="font-size:13px;color:#475569;text-align:center;margin:6px 0"></p>
+    <input id="dikteInput" placeholder="Duydugun Ingilizce kelimeyi yaz..." onkeydown="if(event.key==='Enter') dikteKontrol()">
+    <button class="btn g" type="button" onclick="dikteKontrol()">Kontrol Et</button>
+    <button class="btn" type="button" style="background:#0f172a" onclick="dikteIpucuGoster()">💡 Ipucu Goster</button>
+    <p id="dikteIpucu" style="font-weight:bold;color:#6C5CE7"></p>
+    <p id="dikteSonuc" style="font-weight:bold"></p>
+    <p>Dogru: <b id="dikteDogru">0</b> | Yanlis: <b id="dikteYanlis">0</b></p>
+    <button class="btn" type="button" onclick="dikteYeni(false)">Yeni Dikte Baslat</button>
+  </div>
+
+  <div id="sayfa8" class="card">
+    <h2>8 - Telaffuz</h2>
+    <p>Hedef: <b id="telKelime" style="font-size:22px">Hello</b> - <span id="telAnlam">Merhaba</span></p>
+    <button class="btn y" type="button" onclick="telDinle()">🔊 Emma'yı Dinle</button>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="telMikDurumBtn" type="button" style="flex:1;margin-top:0;background:#00C9A7" onclick="mikrofonAcKapa()">🎙️ Mikrofon: AÇIK</button>
+      <button class="btn g" id="telKonusBtn" type="button" style="flex:1;margin-top:0" onclick="telKonus()">🎤 Sen Söyle</button>
+    </div>
+    <p id="telSonuc" style="font-weight:bold"></p>
+    <p id="telDuyulan"></p>
+    <div id="telKocKutu" class="box" style="display:none;background:#E8FFF5;border:2px solid #00C9A7"></div>
+    <button class="btn" type="button" onclick="telSonraki()">Sonraki Kelime</button>
+  </div>
+
+  <div id="sayfa9" class="card">
+    <h2>9 - Başarı Sertifikalarım (Geçme Notu: 70/100)</h2>
+    <div id="sertifikaIsimKutu" class="box" style="background:#FFF9E6;border:2px solid #f59e0b">
+      <label for="sertifikaIsimInput" style="font-weight:bold;display:block">Sertifika Üzerinde Görünecek Ad Soyad:</label>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input id="sertifikaIsimInput" placeholder="Adını ve soyadını yaz (örn: Mert Kaya)" style="margin:0">
+        <button class="btn y" type="button" style="width:auto;margin:0;white-space:nowrap" onclick="sertifikaIsimKaydet()">İsmi Güncelle</button>
+      </div>
+    </div>
+    <div id="sertifikaAlani" style="margin-top:14px"><p>Henüz sertifikan yok.</p></div>
+    <button class="btn g" type="button" onclick="sertifikaIndir()">🖨️ Sertifikayı Yazdır / PDF Kaydet</button>
+    <button class="btn" type="button" onclick="goster('sayfa6')">6-YDS Sınavına Git</button>
+  </div>
+
+  <div id="sayfa10" class="card">
+    <h2>10 - Hikayeler (10 Detayli Hikaye + Ceviri + 3'er Soru)</h2>
+    <p>Tamamlanan: <b id="hikayeSayac">0/10</b></p>
+    <div id="hikayeListesi"></div>
+  </div>
+
+  <div id="sayfa11" class="card">
+    <h2>11 - DAVETIYE - SADECE YONETICI</h2>
+    <button class="btn g" type="button" onclick="goster('sayfa1')">🚀 DERSLERE GİT / SİTEYİ GÖR</button>
+    <button class="btn y" type="button" onclick="goster('sayfa2')">📚 KELİMELERE GİT</button>
+    <button class="btn" type="button" onclick="goster('sayfa4')">💬 EMMA'YA GİT</button>
+    <p class="box" style="background:#FFF9E6">Bu sayfa sadece yoneticiye acik.</p>
+    <input id="davetIsim" placeholder="Kisi adi - Ornek AYSE">
+    <button class="btn g" type="button" id="davetBtn" onclick="davetOlustur()">+ Yeni MRT- Davetiye Olustur</button>
+    <div id="davetSonuc" class="kodBuyuk" style="display:none"></div>
+    <p id="davetBilgi" style="font-weight:bold;text-align:center"></p>
+    <div class="box" style="background:#E8FFF5;border:2px solid #00C9A7">
+      <h3>GONDER</h3>
+      <input id="davetTelefon" placeholder="Telefon">
+      <input id="davetMail" placeholder="E-posta" type="email">
+      <button class="btn y" type="button" onclick="paylasKopyala()">KODU KOPYALA</button>
+      <button class="btn g" type="button" onclick="paylasWhatsApp()">WhatsApp ile Gonder</button>
+      <button class="btn" type="button" style="background:#25D366" onclick="paylasSms()">SMS ile Gonder</button>
+      <button class="btn" type="button" onclick="paylasMail()">Mail ile Gonder</button>
+      <p id="paylasSonuc" style="font-weight:bold;text-align:center"></p>
+    </div>
+    <div id="davetListesi" class="box"></div>
+    <button class="btn" type="button" onclick="davetListesiniTemizle()">Liste Bozuksa Temizle</button>
+    <div id="davetQrAlani" style="display:none" class="box">
+      <p>Kod: <b id="qrKodYazi"></b></p>
+      <p>Link: <b id="qrLinkYazi" style="word-break:break-all;font-size:12px"></b></p>
+      <img id="qrImg" src="" style="width:180px;height:180px;border:2px solid #333" alt="QR Kod">
+    </div>
+    <hr>
+    <div class="box" style="background:#FFFBEB;border:2px solid #F59E0B">
+      <h3>🔐 Gizli Yönetici Kurtarma Kodu (Sadece Sen Görürsün)</h3>
+      <p style="font-size:13px;line-height:1.5;margin:4px 0 8px">
+        Bu kod öğrencilere <b>asla</b> görünmez. Şifreni unutursan giriş ekranında başlığa (<b>Mert ile Ingilizce</b>) <b>5 kez dokunarak</b> veya yönetici şifre kutusuna <b><code>kurtar</code></b> yazıp Enter’a basarak gizli kurtarma ekranını açabilirsin.
+      </p>
+      <div id="adminKurtarmaKodKutu" style="display:none;background:#0f172a;color:#fde68a;padding:12px;border-radius:12px;text-align:center;margin-bottom:8px">
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:4px">Bu kodu güvenli bir yere kaydet (yalnızca bu ekranda görünür):</div>
+        <div id="adminKurtarmaKodMetin" style="font-size:20px;font-weight:bold;letter-spacing:1.5px;word-break:break-all"></div>
+        <button class="btn g" type="button" style="width:auto;padding:8px 16px;margin-top:8px" onclick="kurtarmaKodunuKopyala()">📋 Kodu Kopyala</button>
+      </div>
+      <button class="btn y" type="button" onclick="yeniKurtarmaKoduUret()">🔄 Yeni Gizli Kurtarma Kodu Üret</button>
+      <p id="kurtarmaUretimDurum" style="font-size:13px;font-weight:bold;margin:6px 0 0"></p>
+    </div>
+
+    <div class="box" style="background:#FFF0F0;border:2px solid #FF6B6B">
+      <h3>Yonetici Sifremi Degistir</h3>
+      <p id="sifreYonetimBilgi">Mevcut yonetici sifreni dogrudan buradan guncelleyebilirsin (ayarlardan islem yapmana gerek yoktur).</p>
+      <input id="eskiSifre" placeholder="Eski sifren" type="password">
+      <input id="yeniSifre" placeholder="Yeni sifren (en az 6 karakter)" type="password">
+      <input id="yeniSifreTekrar" placeholder="Yeni sifreni tekrar yaz" type="password">
+      <button class="btn" type="button" style="background:#FF6B6B" onclick="sifreDegistir()">SIFREMI DEGISTIR</button>
+      <p id="sifreDegisimSonuc" style="font-weight:bold"></p>
+    </div>
+    <button class="btn kirmizi" type="button" onclick="cikisYap()">CIKIS YAP</button>
+  </div>
+
+  <div id="sayfa12" class="card">
+    <h2>📖 Kullanım Kılavuzu — Mert ile İngilizce Nasıl Kullanılır?</h2>
+    <p class="box" style="background:#E8FFF5;border-left:4px solid #00C9A7">
+      Hoş geldin! Bu uygulama <b>A1’den C2’ye</b> kadar kelime, dil bilgisi, yapay zeka ile konuşma, gerçek 25 soruluk YDS pratiği, dikte, telaffuz ve hikaye okuma becerilerini tek yerde toplar.
+    </p>
+
+    <div class="box" style="background:#fff;border:1px solid #e2e8f0">
+      <h3>1. Giriş, Seviye ve 3 Yönlü Sözlük Modları</h3>
+      <ul style="line-height:1.6;padding-left:20px">
+        <li><b>Giriş:</b> Öğrenciler davetiye koduyla (veya kodu boş bırakıp misafir olarak) girebilir. Yöneticiler kendi şifresiyle giriş yapıp <b>11-Davetiye</b> sekmesinden <code>MRT-</code> davetiyeleri ve QR kodları üretebilir.</li>
+        <li><b>Üstteki 3 Dil Modu:</b> <b>🇹🇷 TR → ENG</b> (Türkçeden İngilizceye), <b>🇬🇧 ENG → TR</b> (İngilizceden Türkçeye) ve <b>📘 ENG → ENG</b> (İngilizce açıklama). Bu seçimler hem <b>2-Kelime</b> içindeki hızlı sözlüğü hem de <a href="sozluk.html"><b>11.200+ kelimelik Sözlük</b></a> sayfasını anında günceller.</li>
+        <li><b>İlerleme Yedeği (1-Seviye):</b> <i>"💾 İlerlemeni İndir"</i> ile puanını, serini, Akıllı Tekrar listeni ve sertifikalarını JSON dosyası olarak kaydedip başka bir cihaza aktarabilirsin.</li>
+      </ul>
+    </div>
+
+    <div class="box" style="background:#fff;border:1px solid #e2e8f0">
+      <h3>2. Modüller Rehberi (1’den 10’a)</h3>
+      <ul style="line-height:1.6;padding-left:20px">
+        <li><b>1-Seviye:</b> A1–C2 seviyeni seç. Tüm kelime listeleri, testler, dikte ve gramer konuları seçtiğin seviyeye göre güncellenir.</li>
+        <li><b>2-Kelime:</b> Her seviyede 20 temel kelime + <b>Eş/Zıt Anlam Kartları</b>, 10 soruluk <b>Eş mi Zıt mı? Testi</b> ve yapay zeka destekli <b>3 Yönlü Aktif Sözlük</b> yer alır.</li>
+        <li><b>3-Zamanlar:</b> 12 İngilizce zaman + YDS ileri yapıları, zaman çizelgeleri, formüller, sık yapılan hatalar, 3’er soruluk mini alıştırmalar ve aranabilir <b>Düzensiz Fiiller (V1-V2-V3) + Mini Quiz</b> içerir.</li>
+        <li><b>4-Emma (AI Öğretmen &amp; Mikrofon):</b>
+          <ul>
+            <li><b>🎙️ Mikrofon: AÇIK / KAPALI</b> butonuyla mikrofonu istediğin zaman açıp kapatabilirsin.</li>
+            <li><b>🎤 Bas ve Konuş</b> tuşuna basıp İngilizce konuş; bitince tekrar basarak Emma’ya gönder. Emma cevabını hem İngilizce hem Türkçe verir, hatalarını nazikçe düzeltir.</li>
+            <li><b>🐢 Yavaş / Normal</b>, <b>🔁 Tekrar Dinle</b> ve <b>🇹🇷 Türkçe Anlat</b> düğmeleriyle hızını ayarlayabilirsin.</li>
+          </ul>
+        </li>
+        <li><b>5-Test:</b> Seçtiğin seviyeye ve 11.200+ sözlükten gelen dinamik sorulara dayalı 10 soruluk karışık pratik testi.</li>
+        <li><b>6-YDS (Gerçek 25 Soruluk Sınav + Akıllı Tekrar):</b>
+          <ul>
+            <li>Her seviyede <b>Paragraf</b>, <b>Referans (Refer to)</b>, <b>Cloze Test (1)-(2)-(3)</b>, <b>Paragraf Tamamlama</b>, <b>Anlam Bozan Cümle</b>, <b>Kelime</b>, <b>Dil Bilgisi</b>, <b>Bağlaç</b>, <b>Diyalog</b>, <b>Çeviri</b> ve <b>Yakın Anlam</b> soruları bulunur.</li>
+            <li>İstersen <b>⏱️ 45 dk Sınav Sayacını</b> açarak gerçek sınav temposunda çözebilir veya <b>✨ AI ile Yeni 25 Soruluk YDS Sınavı Üret</b> tuşuyla sınırsız yeni deneme oluşturabilirsin.</li>
+            <li><b>🔁 Akıllı Tekrar:</b> Testlerde, YDS’de, diktede veya hikayelerde yanlış yaptığın her soru anında Akıllı Tekrar kuyruğuna düşer; 2 kez doğru bildiğinde listeden temizlenir.</li>
+          </ul>
+        </li>
+        <li><b>7-Dikte:</b> Kelimeyi normal veya <b>🐢 Yavaş</b> hızda dinle, yazıp kontrol et. İstersen 11.000+ kelimelik genel sözlükten rastgele dikte de açabilirsin.</li>
+        <li><b>8-Telaffuz:</b> <i>"🔊 Emma’yı Dinle"</i> ile doğru okunuşu duy, ardından <i>"🎤 Sen Söyle"</i> ile oku. Hem % benzerlik puanı alırsın hem de <b>AI Telaffuz Koçu</b> fonetik okunuşu ve Türkçe ipuçlarını gösterir.</li>
+        <li><b>9-Sertifika:</b> 25 soruluk YDS sınavından <b>70/100 ve üzeri</b> puan aldığında adını yazıp altın çerçeveli resmi sertifikanı yazdırabilir / PDF kaydedebilirsin.</li>
+        <li><b>10-Hikaye:</b> A1’den C2’ye 10 çok paragraflı hikaye, tek dokunuşla Türkçe çeviri, sesli dinleme ve her biri için 3 anlama sorusu içerir.</li>
+      </ul>
+    </div>
+
+    <div class="box" style="background:#FFF9E6;border:2px solid #FFA502">
+      <h3>⏱️ Önerilen Günlük 15 Dakikalık Çalışma Planı</h3>
+      <ol style="line-height:1.6;padding-left:20px;margin-bottom:0">
+        <li><b>3 dk — Akıllı Tekrar:</b> Ana sayfadaki tekrar bildiriminden dünkü yanlışlarını temizle.</li>
+        <li><b>4 dk — 2-Kelime veya 3-Zamanlar:</b> 5 kart incele ya da 1 zaman/düzensiz fiil quizi çöz.</li>
+        <li><b>4 dk — 4-Emma veya 8-Telaffuz:</b> Mikrofonu açıp 3–4 cümle İngilizce konuş.</li>
+        <li><b>4 dk — 6-YDS veya 10-Hikaye:</b> Günde 5 YDS sorusu veya 1 kısa hikaye tamamla.</li>
+      </ol>
+    </div>
+
+    <div class="box" style="background:#fff;border:1px solid #e2e8f0">
+      <h3>3. 📲 Telefona Uygulama Olarak Kurma (PWA) &amp; Logo Örnekleri</h3>
+      <p style="font-size:14px;line-height:1.55">Bu uygulamayı Android (Chrome/Edge) ve iPhone (Safari) cihazlarına ana ekran uygulaması olarak kurabilirsin. Çevrimdışı olduğunda bile 5.150+ kelimelik sözlük, 12 zaman anlatımı, düzensiz fiiller, hikayeler ve 150 YDS sorusu çalışmaya devam eder.</p>
+      <button class="btn" type="button" style="background:#0f172a;margin-bottom:12px" onclick="pwaKurTikla()">📲 Şimdi Telefona Kur / Kurulum Rehberini Aç</button>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:8px">
+        <div style="text-align:center;background:#f8f7ff;padding:10px;border-radius:12px;border:1px solid #e2e8f0">
+          <img src="/src/assets/images/mert_pwa_logo_1_1797284541345.jpg" alt="Mert ile İngilizce Logo Örneği 1" referrerpolicy="no-referrer" style="width:100%;max-width:140px;border-radius:22px">
+          <div style="font-size:12px;font-weight:bold;margin-top:6px">Örnek 1: Kitap + M Amblemi</div>
+        </div>
+        <div style="text-align:center;background:#f8f7ff;padding:10px;border-radius:12px;border:1px solid #e2e8f0">
+          <img src="/src/assets/images/mert_pwa_logo_2_1797284542428.jpg" alt="Mert ile İngilizce Logo Örneği 2" referrerpolicy="no-referrer" style="width:100%;max-width:140px;border-radius:22px">
+          <div style="font-size:12px;font-weight:bold;margin-top:6px">Örnek 2: Konuşma + Sözlük</div>
+        </div>
+        <div style="text-align:center;background:#f8f7ff;padding:10px;border-radius:12px;border:1px solid #e2e8f0">
+          <img src="/src/assets/images/mert_pwa_logo_3_1797284542497.jpg" alt="Mert ile İngilizce Logo Örneği 3" referrerpolicy="no-referrer" style="width:100%;max-width:140px;border-radius:22px">
+          <div style="font-size:12px;font-weight:bold;margin-top:6px">Örnek 3: Baykuş Maskot</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn g" type="button" onclick="goster('sayfa1')">🚀 Başlangıç Sayfasına Dön</button>
+  </div>
+
+  <div class="card aktif no-print" style="background:#FFF9E6;border:2px solid #FFA502">
+    <h2>NE YAPACAGIM?</h2>
+    <p>1. Giriş: Davetiye veya Yönetici | 2. Zamanlar &amp; Düzensiz Fiiller: <b>3-Zamanlar</b> | 3. AI Emma &amp; Mikrofon: <b>4-Emma</b> | 4. Gerçek 25 Soruluk YDS (Cloze + Paragraf + Süre): <b>6-YDS</b></p>
+    <button class="btn y" type="button" style="width:auto;padding:8px 16px;margin-top:4px" onclick="goster('sayfa12')">📖 Detaylı Kullanım Kılavuzunu Aç</button>
+  </div>
+
+  <script src="words.js"></script>
+  <script src="yds-data.js"></script>
+  <script src="app-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

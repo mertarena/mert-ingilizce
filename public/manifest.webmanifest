@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Mert ile İngilizce",
+  "short_name": "Mert İng",
+  "description": "A1-C2 İngilizce öğrenme, AI öğretmen Emma, YDS deneme sınavı ve 3 yönlü sözlük.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#6C5CE7",
+  "background_color": "#eef0ff",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

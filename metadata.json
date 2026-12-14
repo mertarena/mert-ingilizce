@@ -1,0 +1,6 @@
+{
+  "name": "Mert ile Ingilizce",
+  "description": "Mert ile Ingilizce ogrenme uygulamasi ve sozluk",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
