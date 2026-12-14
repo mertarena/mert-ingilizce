@@ -49,6 +49,21 @@ h2{margin:0 0 8px} .muted{color:#64748b} input,select,textarea{width:100%;paddin
 </div>
   </div>
 </div>
+  <div id="siteIcerik">
+<header><h1>English Learning</h1><p>Hoş geldin!</p></header>
+<main>
+<h2>Hikayeler</h2>
+<select id="hikayeSelect" onchange="hikayeGoster()"></select>
+<div id="hikayeIcerik"></div>
+<div id="hikayeMesaj"></div>
+<h2>Emma ile Konuş</h2>
+<div id="emmaChat"></div>
+<input id="emmaInput" placeholder="Write in English...">
+<button onclick="emmaGonder()">Gönder</button>
+<button onclick="emmaMikrofon()">🎤</button>
+<div id="emmaDurum"></div>
+</main>
+</div>
   <script>
 function girisYap(){
   let v = document.getElementById('davetInput').value.trim().toUpperCase();
