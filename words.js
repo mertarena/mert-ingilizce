@@ -7183,7 +7183,7 @@ window.KELIMELER = [
 {en:'knock', tr:'vurmak'},
 {en:'know', tr:'bilmek'},
 {en:'knowledge', tr:'bilgi'},
-{en:'known', tr:'bilinen'}
+{en:'known', tr:'bilinen'},
 {en:'each', tr:'her biri'},
 {en:'eager', tr:'istekli'},
 {en:'eagle', tr:'kartal'},
