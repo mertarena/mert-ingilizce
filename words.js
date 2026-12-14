@@ -102,7 +102,6 @@ window.KELIMELER = [
 {en:'mouth', tr:'ağız'},
 {en:'hair', tr:'saç'},
 {en:'face', tr:'yüz'},
-
 {en:'nose', tr:'burun'},
 {en:'ear', tr:'kulak'},
 {en:'tooth', tr:'diş'},
