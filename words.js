@@ -6519,7 +6519,7 @@ window.KELIMELER = [
 {en:'due', tr:'vadesi gelmiş'},
 {en:'during', tr:'sırasında'},
 {en:'dust', tr:'toz'},
-{en:'duty', tr:'görev'}
+{en:'duty', tr:'görev'},
 {en:'each', tr:'her biri'},
 {en:'eager', tr:'istekli'},
 {en:'eagle', tr:'kartal'},
