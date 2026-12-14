@@ -385,7 +385,7 @@ window.KELIMELER = [
 {en:'five', tr:'beş'},
 {en:'ten', tr:'on'},
 {en:'hundred', tr:'yüz'},
-{en:'thousand', tr:'bin'}
+{en:'thousand', tr:'bin'},
 {en:'eleven', tr:'on bir'},
 {en:'twelve', tr:'on iki'},
 {en:'twenty', tr:'yirmi'},
