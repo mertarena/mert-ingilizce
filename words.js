@@ -2488,7 +2488,7 @@ window.KELIMELER = [
 {en:'yours', tr:'seninki'},
 {en:'yourself', tr:'kendin'},
 {en:'youth', tr:'gençlik'},
-{en:'zone', tr:'bölge'}
+{en:'zone', tr:'bölge'},
 {en:'ability', tr:'yetenek'},
 {en:'able', tr:'yapabilen'},
 {en:'about', tr:'hakkında'},
