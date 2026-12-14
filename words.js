@@ -696,7 +696,7 @@ window.KELIMELER = [
 {en:'despite', tr:'rağmen'},
 {en:'destroy', tr:'yok etmek'},
 {en:'detail', tr:'detay'},
-{en:'detect', tr:'tespit etmek'}
+{en:'detect', tr:'tespit etmek'},
 {en:'develop', tr:'geliştirmek'},
 {en:'device', tr:'cihaz'},
 {en:'devil', tr:'şeytan'},
