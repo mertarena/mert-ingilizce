@@ -1199,7 +1199,7 @@ window.KELIMELER = [
 {en:'knife', tr:'bıçak'},
 {en:'knock', tr:'vurmak'},
 {en:'know', tr:'bilmek'},
-{en:'knowledge', tr:'bilgi'}
+{en:'knowledge', tr:'bilgi'},
 {en:'lab', tr:'laboratuvar'},
 {en:'label', tr:'etiket'},
 {en:'labor', tr:'emek'},
