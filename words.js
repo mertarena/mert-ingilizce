@@ -8855,7 +8855,7 @@ window.KELIMELER = [
 {en:'woodpecker', tr:'ağaçkakan'},
 {en:'worm', tr:'solucan'},
 {en:'yak', tr:'yak'},
-{en:'zebra', tr:'zebra'}
+{en:'zebra', tr:'zebra'},
 {en:'able', tr:'yapabilen'},
 {en:'abundant', tr:'bol'},
 {en:'accurate', tr:'doğru'},
