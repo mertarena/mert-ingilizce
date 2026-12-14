@@ -10436,7 +10436,7 @@ window.KELIMELER = [
 {en:'zealous', tr:'gayretli'},
 {en:'zesty', tr:'canlı'},
 {en:'zigzag', tr:'zigzag'},
-{en:'zippy', tr:'hızlı'}
+{en:'zippy', tr:'hızlı'},
 {en:'january', tr:'ocak'},
 {en:'february', tr:'şubat'},
 {en:'march', tr:'mart'},
