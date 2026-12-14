@@ -8510,7 +8510,7 @@ window.KELIMELER = [
 {en:'ruin', tr:'mahvetmek'},
 {en:'rule', tr:'yönetmek'},
 {en:'run', tr:'koşmak'},
-{en:'rush', tr:'acele etmek'}
+{en:'rush', tr:'acele etmek'},
 {en:'accountant', tr:'muhasebeci'},
 {en:'actor', tr:'aktör'},
 {en:'actress', tr:'aktris'},
