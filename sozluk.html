@@ -25,7 +25,7 @@ function ara(){
   var q=document.getElementById('q').value.toLowerCase().trim();
   var box=document.getElementById('sonuc');
   if(!q){box.innerHTML='Kelime yaz';return;}
-  var liste = window.WORDS || window.words || [];
+  var liste = window.KELIMELER || window.WORDS || window.words || [];
   if(!liste.length){box.innerHTML='words.js boş';return;}
   var tam = liste.filter(function(w){return (w.en||'').toLowerCase()===q;});
   var bas = liste.filter(function(w){return (w.en||'').toLowerCase().startsWith(q) && (w.en||'').toLowerCase()!==q;});
