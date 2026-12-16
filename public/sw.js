@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mert-ingilizce-v16';
+const CACHE_NAME = 'mert-ingilizce-v18';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -42,9 +42,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) return;
 
-  // Network-first for HTML/JS so live updates appear immediately, falling back to cache offline
+  // Network-first (bypassing browser HTTP cache) so installed phone PWAs pick up updates right away
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();

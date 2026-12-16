@@ -673,6 +673,11 @@ async function davetListesiniGoster() {
         cihazHtml +
         '</div>';
     }).join('');
+    if (!window.sonKod && l.length) {
+      seciliKoduKullan(l[l.length - 1].kod);
+    } else {
+      whatsappLinkGuncelle();
+    }
   } catch (e) {
     el.innerHTML = '<p>Davetiyeler yuklenemedi.</p>';
   }
@@ -948,8 +953,11 @@ function whatsappLinkGuncelle() {
   }
 }
 
-function whatsappLinkTikla() {
-  if (!isAdmin || kodYoksaUyari()) return false;
+function whatsappLinkTikla(e) {
+  if (!isAdmin || kodYoksaUyari()) {
+    if (e && e.preventDefault) e.preventDefault();
+    return false;
+  }
   whatsappLinkGuncelle();
   return true;
 }
@@ -3629,7 +3637,16 @@ function pwaBaslat() {
   offlineDurumGuncelle();
   pwaKurButonuGuncelle();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(function () {});
+    var hadController = !!navigator.serviceWorker.controller;
+    var swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || swReloading) return;
+      swReloading = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      if (reg && reg.update) reg.update().catch(function () {});
+    }).catch(function () {});
   }
 }
 
