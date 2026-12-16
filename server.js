@@ -4,7 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 
 const scryptAsync = promisify(crypto.scrypt);
 
@@ -61,8 +61,119 @@ function formatGeminiError(err) {
   if (msg.includes('RESOURCE_EXHAUSTED') || err?.status === 429) {
     return { status: 429, error: 'AI istek limiti asildi. Lutfen biraz bekleyip tekrar deneyin.' };
   }
+  if (msg.includes('UNAVAILABLE') || msg.includes('TIMEOUT') || err?.status === 503) {
+    return { status: 503, error: 'AI servisi su an cok yogun. Lutfen birkaç saniye sonra tekrar deneyin.' };
+  }
   return { status: 500, error: `AI servisi hatasi: ${msg}` };
 }
+
+function isRetryableGeminiError(err) {
+  const status = err?.status || err?.code;
+  const msg = String(err?.message || '').toUpperCase();
+  return (
+    status === 503 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 504 ||
+    msg.includes('UNAVAILABLE') ||
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('OVERLOADED') ||
+    msg.includes('TIMEOUT') ||
+    msg.includes('ECONNRESET') ||
+    msg.includes('FETCH')
+  );
+}
+
+function parseJsonOutputText(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned || '{}');
+}
+
+async function callInteractionWithTimeout(params, timeoutMs) {
+  let timer;
+  try {
+    return await Promise.race([
+      ai.interactions.create(params),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const e = new Error('GEMINI_TIMEOUT');
+          e.status = 503;
+          reject(e);
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runJsonInteraction({
+  input,
+  systemInstruction,
+  schema,
+  thinkingLevel = 'low',
+  timeoutMs = 20000,
+  preferFast = false,
+}) {
+  const models = preferFast
+    ? [
+        { model: 'gemini-3.5-flash-lite', thinking: 'minimal' },
+        { model: 'gemini-4-hydrogen', thinking: thinkingLevel },
+      ]
+    : [
+        { model: 'gemini-4-hydrogen', thinking: thinkingLevel },
+        { model: 'gemini-3.5-flash-lite', thinking: 'minimal' },
+      ];
+  let lastErr;
+  for (let i = 0; i < models.length; i++) {
+    const attempt = models[i];
+    const started = Date.now();
+    try {
+      const reqPayload = {
+        model: attempt.model,
+        input,
+        generation_config: { thinking_level: attempt.thinking },
+        response_format: schema
+          ? {
+              type: 'text',
+              mime_type: 'application/json',
+              schema,
+            }
+          : {
+              type: 'text',
+              mime_type: 'application/json',
+            },
+        store: false,
+      };
+      if (systemInstruction) {
+        reqPayload.system_instruction = systemInstruction;
+      }
+      const interaction = await callInteractionWithTimeout(reqPayload, timeoutMs);
+      const raw = interaction?.output_text;
+      if (!raw || !raw.trim()) {
+        throw new Error('EMPTY_MODEL_OUTPUT');
+      }
+      console.log(`[Gemini OK] ${attempt.model} in ${Date.now() - started}ms`);
+      return parseJsonOutputText(raw);
+    } catch (err) {
+      console.warn(`[Gemini Attempt Failed] ${attempt.model} after ${Date.now() - started}ms:`, err?.status || '', err?.message || err);
+      lastErr = err;
+      if (i === models.length - 1 || (!isRetryableGeminiError(err) && !String(err?.message || '').includes('EMPTY_MODEL_OUTPUT'))) {
+        throw err;
+      }
+    }
+  }
+  throw lastErr;
+}
+
+const sozlukCache = new Map();
+const SOZLUK_CACHE_MAX = 300;
 
 // ---- Persistent Server Auth (scrypt + HMAC tokens + single-admin recovery key) & Invites ----
 const DATA_DIR = path.join(__dirname, '.data');
@@ -395,8 +506,40 @@ app.post('/api/yonetici-kurtar', async (req, res) => {
   }
 });
 
+const MAX_DEVICES_PER_INVITE = 3;
+
+function parseDeviceInfo(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  let tur = 'Cihaz';
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+    tur = 'Tablet';
+  } else if (/iPhone|iPod|Mobile|Windows Phone|BlackBerry/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua))) {
+    tur = 'Telefon';
+  } else if (/Windows|Macintosh|Mac OS X|Linux|CrOS/i.test(ua)) {
+    tur = 'Bilgisayar';
+  }
+
+  let os = 'Bilinmeyen';
+  if (/iPhone/i.test(ua)) os = 'iPhone';
+  else if (/iPad/i.test(ua)) os = 'iPad';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'Mac';
+  else if (/CrOS/i.test(ua)) os = 'Chromebook';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  let browser = 'Tarayici';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+  return { tur, etiket: `${tur} • ${os} (${browser})` };
+}
+
 app.get('/api/davetler', requireAdmin, (req, res) => {
-  res.json({ davetler: authStore.invites });
+  res.json({ davetler: authStore.invites, maxCihaz: MAX_DEVICES_PER_INVITE });
 });
 
 app.post('/api/davetler', requireAdmin, (req, res) => {
@@ -404,7 +547,14 @@ app.post('/api/davetler', requireAdmin, (req, res) => {
   const isim = rawName.toUpperCase().replace(/[^A-Z0-9 -]/g, '').trim().replace(/\s+/g, '-').slice(0, 24) || 'MISAFIR';
   const kod = 'MRT-' + isim + '-' + crypto.randomInt(1000, 10000);
   if (authStore.invites.length >= 200) authStore.invites.shift();
-  const item = { isim, kod, olusturma: new Date().toISOString() };
+  const item = {
+    isim,
+    kod,
+    olusturma: new Date().toISOString(),
+    kullanimSayisi: 0,
+    sonGiris: null,
+    cihazlar: [],
+  };
   authStore.invites.push(item);
   saveAuthStore();
   res.status(201).json({ ok: true, davet: item, davetler: authStore.invites });
@@ -420,19 +570,110 @@ app.delete('/api/davetler/:kod', requireAdmin, (req, res) => {
   res.json({ ok: true, davetler: authStore.invites });
 });
 
+app.delete('/api/davetler/:kod/cihaz/:cihazId', requireAdmin, (req, res) => {
+  const kod = String(req.params.kod || '').trim().toUpperCase();
+  const cihazId = String(req.params.cihazId || '').trim();
+  const invite = authStore.invites.find((d) => d.kod === kod);
+  if (!invite) {
+    return res.status(404).json({ ok: false, error: 'Davetiye bulunamadi.' });
+  }
+  if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
+  const cIdx = invite.cihazlar.findIndex((c) => c.id === cihazId);
+  if (cIdx === -1) {
+    return res.status(404).json({ ok: false, error: 'Cihaz kaydi bulunamadi.' });
+  }
+  invite.cihazlar.splice(cIdx, 1);
+  saveAuthStore();
+  return res.json({ ok: true, davet: invite, davetler: authStore.invites });
+});
+
 app.post('/api/davet-dogrula', (req, res) => {
+  const rateKey = 'invite:' + getClientIp(req);
+  const rate = checkRateLimit(rateKey, 40, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return res.status(429).json({
+      ok: false,
+      error: `Cok fazla deneme yapildi. ${rate.waitMin} dakika sonra tekrar deneyin.`,
+    });
+  }
+
   const raw = typeof req.body?.kod === 'string' ? req.body.kod : '';
   const kod = raw.replace(/\s/g, '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+  const silentCheck = Boolean(req.body?.silentCheck);
+
   if (!kod) {
-    return res.json({ ok: true, mode: 'guest' });
+    return res.status(401).json({
+      ok: false,
+      error: 'Misafir girisi kapatildi. Lutfen gecerli bir davetiye kodu girin.',
+    });
   }
   if (!kod.startsWith('MRT-') || kod.length < 6) {
     return res.status(400).json({ ok: false, error: 'Davetiye kodu MRT- ile baslamali.' });
   }
-  if (authStore.invites.length > 0 && !authStore.invites.some((d) => d.kod === kod)) {
-    return res.status(403).json({ ok: false, error: 'Bu davetiye kodu sistemde kayitli degil veya silinmis.' });
+
+  const invite = authStore.invites.find((d) => d.kod === kod);
+  if (!invite) {
+    return res.status(403).json({
+      ok: false,
+      error: 'Bu davetiye kodu gecersiz, kayitli degil veya silinmis.',
+    });
   }
-  return res.json({ ok: true, mode: 'invite', kod });
+
+  clearRateLimit(rateKey);
+  if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
+
+  const rawDeviceId = typeof req.body?.cihazId === 'string' ? req.body.cihazId.trim() : '';
+  const deviceId = /^[a-zA-Z0-9_-]{6,64}$/.test(rawDeviceId)
+    ? rawDeviceId
+    : 'fp_' + crypto.createHash('sha256').update(getClientIp(req) + '|' + String(req.headers['user-agent'] || '')).digest('hex').slice(0, 12);
+  const existingDevice = invite.cihazlar.find((c) => c.id === deviceId);
+
+  if (silentCheck) {
+    if (!existingDevice) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Bu cihazdaki erisim yonetici tarafindan kaldirilmis. Lutfen tekrar giris yapin.',
+      });
+    }
+    return res.json({ ok: true, mode: 'invite', kod, cihazSayisi: invite.cihazlar.length, maxCihaz: MAX_DEVICES_PER_INVITE });
+  }
+
+  if (!existingDevice && invite.cihazlar.length >= MAX_DEVICES_PER_INVITE) {
+    return res.status(403).json({
+      ok: false,
+      error: `Bu davetiye kodu en fazla ${MAX_DEVICES_PER_INVITE} farkli cihazda kullanilabilir (${invite.cihazlar.length}/${MAX_DEVICES_PER_INVITE} dolu). Eski bir cihazi kaldirmak icin yoneticiye basvurun.`,
+    });
+  }
+
+  const { tur, etiket } = parseDeviceInfo(req);
+  const nowIso = new Date().toISOString();
+  invite.kullanimSayisi = (Number(invite.kullanimSayisi) || 0) + 1;
+  invite.sonGiris = nowIso;
+
+  if (existingDevice) {
+    existingDevice.tur = tur;
+    existingDevice.etiket = etiket;
+    existingDevice.sonGiris = nowIso;
+    existingDevice.girisSayisi = (Number(existingDevice.girisSayisi) || 0) + 1;
+  } else {
+    invite.cihazlar.push({
+      id: deviceId,
+      tur,
+      etiket,
+      ilkGiris: nowIso,
+      sonGiris: nowIso,
+      girisSayisi: 1,
+    });
+  }
+  saveAuthStore();
+
+  return res.json({
+    ok: true,
+    mode: 'invite',
+    kod,
+    cihazSayisi: invite.cihazlar.length,
+    maxCihaz: MAX_DEVICES_PER_INVITE,
+  });
 });
 
 // AI Tutor Emma Endpoint
@@ -447,14 +688,11 @@ app.post('/api/emma', async (req, res) => {
 
     const cleanMessage = message.trim().slice(0, 1200);
     const safeLevel = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(level) ? level : 'A1';
-    const safeHistory = Array.isArray(history)
+    const safeHistoryLines = Array.isArray(history)
       ? history
           .slice(-14)
           .filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'model'))
-          .map((m) => ({
-            role: m.role,
-            parts: [{ text: m.text.slice(0, 800) }],
-          }))
+          .map((m) => `${m.role === 'user' ? 'Student' : 'Emma'}: ${m.text.slice(0, 800)}`)
       : [];
 
     const systemInstruction = [
@@ -470,47 +708,44 @@ app.post('/api/emma', async (req, res) => {
       '6. If the student states their name (e.g. "My name is Mert" or "Ben Ali"), put the extracted first name in "detectedName", otherwise empty string.',
     ].join('\n');
 
-    const contents = [
-      ...safeHistory,
-      { role: 'user', parts: [{ text: cleanMessage }] },
-    ];
+    const conversationInput = safeHistoryLines.length
+      ? `Conversation history:\n${safeHistoryLines.join('\n')}\n\nStudent's latest message: ${cleanMessage}`
+      : cleanMessage;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents,
-      config: {
-        systemInstruction,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            replyEn: {
-              type: Type.STRING,
-              description: 'Emma natural English reply including an engaging follow-up question.',
-            },
-            replyTr: {
-              type: Type.STRING,
-              description: 'Accurate, friendly Turkish translation of replyEn.',
-            },
-            correction: {
-              type: Type.STRING,
-              description: 'Corrected natural English sentence if the student made a mistake, or empty string if no correction needed.',
-            },
-            tipTr: {
-              type: Type.STRING,
-              description: 'Brief, helpful Turkish grammar/vocabulary feedback or praise.',
-            },
-            detectedName: {
-              type: Type.STRING,
-              description: 'Student name if mentioned in this message, otherwise empty string.',
-            },
+    const parsed = await runJsonInteraction({
+      input: conversationInput,
+      systemInstruction,
+      thinkingLevel: 'low',
+      timeoutMs: 22000,
+      preferFast: true,
+      schema: {
+        type: 'object',
+        properties: {
+          replyEn: {
+            type: 'string',
+            description: 'Emma natural English reply including an engaging follow-up question.',
           },
-          required: ['replyEn', 'replyTr', 'correction', 'tipTr', 'detectedName'],
+          replyTr: {
+            type: 'string',
+            description: 'Accurate, friendly Turkish translation of replyEn.',
+          },
+          correction: {
+            type: 'string',
+            description: 'Corrected natural English sentence if the student made a mistake, or empty string if no correction needed.',
+          },
+          tipTr: {
+            type: 'string',
+            description: 'Brief, helpful Turkish grammar/vocabulary feedback or praise.',
+          },
+          detectedName: {
+            type: 'string',
+            description: 'Student name if mentioned in this message, otherwise empty string.',
+          },
         },
+        required: ['replyEn', 'replyTr', 'correction', 'tipTr', 'detectedName'],
       },
     });
 
-    const parsed = JSON.parse((response.text || '{}').trim());
     return res.json({
       replyEn: parsed.replyEn || "That's interesting! Could you tell me a bit more about it?",
       replyTr: parsed.replyTr || 'Bu çok ilginç! Bana bundan biraz daha bahseder misin?',
@@ -538,7 +773,8 @@ app.post('/api/transcribe', async (req, res) => {
       ? mimeType.split(';')[0].trim()
       : 'audio/webm';
 
-    const response = await ai.models.generateContent({
+    // gemini-3.5-transcribe requires v1beta (@google/genai 3.x defaults to v1)
+    const response = await ttsAi.models.generateContent({
       model: 'gemini-3.5-transcribe',
       contents: {
         parts: [
@@ -642,46 +878,43 @@ app.post('/api/yds-generate', async (req, res) => {
 CRITICAL: Vary correctIndex across 0, 1, 2, and 3!
 Provide clear Turkish explanations ("explanationTr") for every question.`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            passageTitle: { type: Type.STRING },
-            passage: { type: Type.STRING },
-            clozeTitle: { type: Type.STRING },
-            clozePassage: { type: Type.STRING },
-            questions: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  type: { type: Type.STRING, description: 'e.g. Paragraf / Referans (Refer to) / Cloze Test / Paragraf Tamamlama / Anlam Bozan Cumle / Dil Bilgisi / Kelime / Ceviri / Yakin Anlam' },
-                  usesPassage: { type: Type.BOOLEAN },
-                  usesCloze: { type: Type.BOOLEAN },
-                  question: { type: Type.STRING },
-                  options: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                  },
-                  correctIndex: { type: Type.INTEGER },
-                  explanationTr: { type: Type.STRING },
-                  reviewWord: { type: Type.STRING, description: 'Key word or grammar point in English' },
-                  reviewMeaning: { type: Type.STRING, description: 'Turkish meaning for spaced repetition' },
+    const parsed = await runJsonInteraction({
+      input: prompt,
+      thinkingLevel: 'low',
+      timeoutMs: 28000,
+      schema: {
+        type: 'object',
+        properties: {
+          passageTitle: { type: 'string' },
+          passage: { type: 'string' },
+          clozeTitle: { type: 'string' },
+          clozePassage: { type: 'string' },
+          questions: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                type: { type: 'string', description: 'e.g. Paragraf / Referans (Refer to) / Cloze Test / Paragraf Tamamlama / Anlam Bozan Cumle / Dil Bilgisi / Kelime / Ceviri / Yakin Anlam' },
+                usesPassage: { type: 'boolean' },
+                usesCloze: { type: 'boolean' },
+                question: { type: 'string' },
+                options: {
+                  type: 'array',
+                  items: { type: 'string' },
                 },
-                required: ['type', 'usesPassage', 'usesCloze', 'question', 'options', 'correctIndex', 'explanationTr', 'reviewWord', 'reviewMeaning'],
+                correctIndex: { type: 'integer' },
+                explanationTr: { type: 'string' },
+                reviewWord: { type: 'string', description: 'Key word or grammar point in English' },
+                reviewMeaning: { type: 'string', description: 'Turkish meaning for spaced repetition' },
               },
+              required: ['type', 'usesPassage', 'usesCloze', 'question', 'options', 'correctIndex', 'explanationTr', 'reviewWord', 'reviewMeaning'],
             },
           },
-          required: ['passageTitle', 'passage', 'clozeTitle', 'clozePassage', 'questions'],
         },
+        required: ['passageTitle', 'passage', 'clozeTitle', 'clozePassage', 'questions'],
       },
     });
 
-    const parsed = JSON.parse((response.text || '{}').trim());
     return res.json(parsed);
   } catch (err) {
     console.error('[YDS Generate API Error]', err);
@@ -702,34 +935,57 @@ app.post('/api/sozluk', async (req, res) => {
     const cleanQuery = query.trim().slice(0, 120);
     const safeMode = ['tr-eng', 'eng-tr', 'eng-eng'].includes(mode) ? mode : 'eng-tr';
 
-    const prompt = `Provide a precise bilingual/monolingual dictionary entry for "${cleanQuery}" in mode "${safeMode}".
-- If the input is Turkish (especially in tr-eng mode), translate it to the most accurate English headword(s), and still fill all fields cleanly.
-- If the input is English (eng-tr or eng-eng mode), provide the English headword, part of speech, clear Turkish translation, clear English-to-English definition, synonyms, antonyms, and one natural example sentence in English with Turkish translation.`;
+    const cacheKey = `${safeMode}:${cleanQuery.toLowerCase()}`;
+    if (sozlukCache.has(cacheKey)) {
+      return res.json(sozlukCache.get(cacheKey));
+    }
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            en: { type: Type.STRING, description: 'English headword or phrase' },
-            partOfSpeech: { type: Type.STRING, description: 'e.g. noun, verb, adjective, phrasal verb' },
-            tr: { type: Type.STRING, description: 'Turkish meanings separated by commas' },
-            enDef: { type: Type.STRING, description: 'Clear English-to-English definition' },
-            synonyms: { type: Type.STRING, description: 'Comma-separated English synonyms' },
-            antonyms: { type: Type.STRING, description: 'Comma-separated English antonyms or -' },
-            exampleEn: { type: Type.STRING },
-            exampleTr: { type: Type.STRING },
-          },
-          required: ['en', 'partOfSpeech', 'tr', 'enDef', 'synonyms', 'antonyms', 'exampleEn', 'exampleTr'],
+    const prompt = `Provide a precise bilingual/monolingual dictionary entry for "${cleanQuery}" in mode "${safeMode}".
+- In "tr-eng" mode: treat the input as Turkish (unless clearly English), translate it to the most accurate natural English headword(s) in "en", keep the Turkish meanings in "tr", and fill "enDef", "synonyms", "antonyms", "exampleEn", "exampleTr" cleanly for that English headword.
+- In "eng-tr" or "eng-eng" mode: treat the input as English (if a Turkish word was entered by mistake, still translate it cleanly), provide the English headword in "en", part of speech, clear Turkish translation in "tr", clear English-to-English definition in "enDef", true synonyms, true antonyms, and one natural example sentence in English with its Turkish translation.
+- Strict lexicography rules for synonyms and antonyms:
+  * "synonyms" MUST be genuine same-part-of-speech equivalents or close near-synonyms that can substitute in context (for example, NEVER list "drink" or "liquid" as a synonym for the noun "water", and if a concrete noun has no true synonym, return "-").
+  * "antonyms" MUST be genuine direct opposites (for example, NEVER invent poetic or thematic contrasts like "fire" for "water" or "screen" for "book"). If no true antonym exists, return "-".`;
+
+    const parsed = await runJsonInteraction({
+      input: prompt,
+      thinkingLevel: 'low',
+      timeoutMs: 22000,
+      preferFast: true,
+      schema: {
+        type: 'object',
+        properties: {
+          en: { type: 'string', description: 'English headword or phrase' },
+          partOfSpeech: { type: 'string', description: 'e.g. noun, verb, adjective, phrasal verb' },
+          tr: { type: 'string', description: 'Turkish meanings separated by commas' },
+          enDef: { type: 'string', description: 'Clear English-to-English definition' },
+          synonyms: { type: 'string', description: 'True same-part-of-speech English synonyms separated by commas, or - if none exist' },
+          antonyms: { type: 'string', description: 'True direct English antonyms separated by commas, or - if none exist' },
+          exampleEn: { type: 'string' },
+          exampleTr: { type: 'string' },
         },
+        required: ['en', 'partOfSpeech', 'tr', 'enDef', 'synonyms', 'antonyms', 'exampleEn', 'exampleTr'],
       },
     });
 
-    const parsed = JSON.parse((response.text || '{}').trim());
-    return res.json(parsed);
+    const normalized = {
+      en: String(parsed.en || cleanQuery).trim(),
+      partOfSpeech: String(parsed.partOfSpeech || '').trim(),
+      tr: String(parsed.tr || '').trim(),
+      enDef: String(parsed.enDef || '').trim(),
+      synonyms: String(parsed.synonyms || '-').trim() || '-',
+      antonyms: String(parsed.antonyms || '-').trim() || '-',
+      exampleEn: String(parsed.exampleEn || '').trim(),
+      exampleTr: String(parsed.exampleTr || '').trim(),
+    };
+
+    if (sozlukCache.size >= SOZLUK_CACHE_MAX) {
+      const oldestKey = sozlukCache.keys().next().value;
+      sozlukCache.delete(oldestKey);
+    }
+    sozlukCache.set(cacheKey, normalized);
+
+    return res.json(normalized);
   } catch (err) {
     console.error('[Sozluk API Error]', err);
     const { status, error } = formatGeminiError(err);
@@ -759,24 +1015,22 @@ Compare them and give concise, practical pronunciation coaching in Turkish:
 - "commonIssue": Which sound, vowel, silent letter, or syllable stress might differ or need care (in Turkish)
 - "tipTr": 1-2 encouraging sentences in Turkish telling the student exactly how to pronounce "${cleanTarget}" naturally.`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            phonetic: { type: Type.STRING },
-            commonIssue: { type: Type.STRING },
-            tipTr: { type: Type.STRING },
-          },
-          required: ['phonetic', 'commonIssue', 'tipTr'],
+    const parsed = await runJsonInteraction({
+      input: prompt,
+      thinkingLevel: 'low',
+      timeoutMs: 22000,
+      preferFast: true,
+      schema: {
+        type: 'object',
+        properties: {
+          phonetic: { type: 'string' },
+          commonIssue: { type: 'string' },
+          tipTr: { type: 'string' },
         },
+        required: ['phonetic', 'commonIssue', 'tipTr'],
       },
     });
 
-    const parsed = JSON.parse((response.text || '{}').trim());
     return res.json(parsed);
   } catch (err) {
     console.error('[Telaffuz Analiz API Error]', err);
@@ -827,8 +1081,16 @@ app.get('/yds-data.js', (req, res) => {
   noCacheSendFile(res, path.join(__dirname, 'yds-data.js'));
 });
 
+app.get('/yds-data-extra.js', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'yds-data-extra.js'));
+});
+
 app.get('/app-data.js', (req, res) => {
   noCacheSendFile(res, path.join(__dirname, 'app-data.js'));
+});
+
+app.get('/test-data.js', (req, res) => {
+  noCacheSendFile(res, path.join(__dirname, 'test-data.js'));
 });
 
 app.get('/app.js', (req, res) => {

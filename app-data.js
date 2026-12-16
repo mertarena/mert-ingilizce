@@ -3,14 +3,14 @@
 window.KELIME_VERISI = {
   A1: [
     ['Hello', 'Merhaba', 'Hi', 'Goodbye', 'Hello, how are you today?', 'Merhaba, bugun nasilsin?'],
-    ['Family', 'Aile', 'Household', 'Stranger', 'My family lives in Istanbul.', 'Ailem Istanbulda yasiyor.'],
-    ['School', 'Okul', 'Academy', 'Home', 'The children walk to school every morning.', 'Cocuklar her sabah okula yurur.'],
-    ['Water', 'Su', 'Liquid', 'Fire', 'Please drink enough water every day.', 'Lutfen her gun yeterince su ic.'],
+    ['Begin', 'Baslamak', 'Start', 'Finish', 'Let us begin the English lesson now.', 'Hadi simdi Ingilizce dersine baslayalim.'],
+    ['Open', 'Acmak / Acik', 'Unlock', 'Close', 'Please open the window for fresh air.', 'Temiz hava icin lutfen pencereyi ac.'],
+    ['Safe', 'Guvenli', 'Secure', 'Dangerous', 'This quiet street is safe for children.', 'Bu sessiz sokak cocuklar icin guvenlidir.'],
     ['Happy', 'Mutlu', 'Glad', 'Sad', 'She feels happy when she learns new words.', 'Yeni kelimeler ogrendiginde mutlu hissediyor.'],
-    ['Book', 'Kitap', 'Volume', 'Screen', 'I read an interesting book before bed.', 'Uyumadan once ilginc bir kitap okurum.'],
-    ['House', 'Ev', 'Home', 'Street', 'Their house has a small green garden.', 'Evlerinin kucuk yesil bir bahcesi var.'],
-    ['Friend', 'Arkadas', 'Buddy', 'Enemy', 'A good friend always listens carefully.', 'Iyi bir arkadas her zaman dikkatle dinler.'],
-    ['Teacher', 'Ogretmen', 'Instructor', 'Student', 'Our English teacher speaks very clearly.', 'Ingilizce ogretmenimiz cok net konusuyor.'],
+    ['Cheap', 'Ucuz', 'Inexpensive', 'Expensive', 'This notebook is very cheap and useful.', 'Bu defter cok ucuz ve kullanisli.'],
+    ['Rich', 'Zengin', 'Wealthy', 'Poor', 'This region is rich in ancient history.', 'Bu bolge antik tarih acisindan zengindir.'],
+    ['Friend', 'Arkadas', 'Companion', 'Enemy', 'A good friend always listens carefully.', 'Iyi bir arkadas her zaman dikkatle dinler.'],
+    ['Young', 'Genc', 'Youthful', 'Old', 'The young student reads every evening.', 'Genc ogrenci her aksam kitap okur.'],
     ['Big', 'Buyuk', 'Large', 'Small', 'They live in a big city near the sea.', 'Deniz kenarinda buyuk bir sehirde yasiyorlar.'],
     ['Fast', 'Hizli', 'Quick', 'Slow', 'This train is very fast and comfortable.', 'Bu tren cok hizli ve konforlu.'],
     ['Clean', 'Temiz', 'Tidy', 'Dirty', 'Keep your desk clean while studying.', 'Calisirken masani temiz tut.'],
@@ -21,20 +21,20 @@ window.KELIME_VERISI = {
     ['Easy', 'Kolay', 'Simple', 'Difficult', 'The first lesson is very easy to follow.', 'Ilk dersi takip etmek cok kolay.'],
     ['Strong', 'Guclu', 'Powerful', 'Weak', 'Daily practice builds strong confidence.', 'Gunluk pratik guclu bir ozguven olusturur.'],
     ['Kind', 'Nazik / Kibar', 'Polite', 'Rude', 'Our new neighbor is very kind.', 'Yeni komsumuz cok nazik.'],
-    ['Light', 'Hafif / Aydinlik', 'Bright', 'Heavy', 'This small backpack is very light.', 'Bu kucuk sirt cantasi cok hafif.']
+    ['Light', 'Hafif (Agirlik)', 'Weightless', 'Heavy', 'This small backpack is very light.', 'Bu kucuk sirt cantasi cok hafif.']
   ],
   A2: [
-    ['Travel', 'Seyahat etmek', 'Journey', 'Stay', 'We love to travel during summer holidays.', 'Yaz tatillerinde seyahat etmeyi severiz.'],
-    ['Weather', 'Hava durumu', 'Climate', 'Silence', 'The weather is sunny and warm today.', 'Bugun hava gunesli ve ilik.'],
-    ['Breakfast', 'Kahvalti', 'Morning meal', 'Dinner', 'I always have eggs and tea for breakfast.', 'Kahvaltida her zaman yumurta ve cay icerim.'],
-    ['Library', 'Kutuphane', 'Book room', 'Stadium', 'She studies quietly in the public library.', 'Halk kutuphanesinde sessizce calisiyor.'],
+    ['Allow', 'Izin vermek', 'Permit', 'Forbid', 'Parents allow reading before bedtime.', 'Ebeveynler yatmadan once okumaya izin verir.'],
+    ['Brave', 'Cesur', 'Courageous', 'Cowardly', 'The brave firefighter saved the little cat.', 'Cesur itfaiyeci kucuk kediyi kurtardi.'],
+    ['Bright', 'Parlak / Aydinlik', 'Shining', 'Dark', 'A bright lamp helps you read comfortably.', 'Parlak bir lamba rahat okumani saglar.'],
+    ['Dry', 'Kuru', 'Arid', 'Wet', 'Keep your books in a dry backpack.', 'Kitaplarini kuru bir sirt cantasinda sakla.'],
     ['Excited', 'Heyecanli', 'Thrilled', 'Bored', 'He is excited about his first trip abroad.', 'Ilk yurt disi seyahati icin heyecanli.'],
     ['Beautiful', 'Guzel', 'Lovely', 'Ugly', 'We saw a beautiful sunset by the lake.', 'Gol kenarinda guzel bir gun batimi gorduk.'],
     ['Dangerous', 'Tehlikeli', 'Risky', 'Safe', 'Driving on icy roads can be dangerous.', 'Buzlu yollarda araba surmek tehlikeli olabilir.'],
-    ['Neighbour', 'Komsu', 'Resident', 'Stranger', 'Our neighbour helped us carry the boxes.', 'Komsumuz kutulari tasimamiza yardim etti.'],
-    ['Clothes', 'Kiyafetler', 'Outfit', 'Shoes', 'Pack warm clothes before going to the mountains.', 'Daglara gitmeden once sicak kiyafetler hazirla.'],
-    ['Holiday', 'Tatil', 'Vacation', 'Workday', 'They are planning a short holiday in Antalya.', 'Antalyada kisa bir tatil planliyorlar.'],
-    ['Borrow', 'Odunc almak', 'Take temporarily', 'Lend', 'Can I borrow your dictionary for five minutes?', 'Sozlugunu bes dakikaligina odunc alabilir miyim?'],
+    ['Generous', 'Comert', 'Giving', 'Stingy', 'Our generous neighbour shared fresh fruit.', 'Comert komsumuz taze meyve paylasti.'],
+    ['Honest', 'Durust', 'Truthful', 'Dishonest', 'An honest friend always tells the truth.', 'Durust bir arkadas her zaman dogruyu soyler.'],
+    ['Soft', 'Yumusak', 'Gentle', 'Hard', 'This cotton pillow feels very soft.', 'Bu pamuk yastik cok yumusak hissettiriyor.'],
+    ['Borrow', 'Odunc almak', 'Take on loan', 'Lend', 'Can I borrow your dictionary for five minutes?', 'Sozlugunu bes dakikaligina odunc alabilir miyim?'],
     ['Explain', 'Aciklamak', 'Clarify', 'Confuse', 'Could you explain this grammar rule again?', 'Bu dil bilgisi kuralini tekrar aciklayabilir misin?'],
     ['Affordable', 'Uygun fiyatli', 'Inexpensive', 'Expensive', 'Bicycles offered an affordable way to travel.', 'Bisikletler seyahat etmek icin uygun fiyatli bir yol sundu.'],
     ['Polite', 'Kibar', 'Courteous', 'Impolite', 'Always give a polite answer to guests.', 'Misafirlere her zaman kibar bir cevap ver.'],
@@ -46,12 +46,12 @@ window.KELIME_VERISI = {
     ['Remember', 'Hatirlamak', 'Recall', 'Forget', 'I always remember to carry my umbrella.', 'Semsiyemi tasimayi her zaman hatirlarim.']
   ],
   B1: [
-    ['Experience', 'Deneyim', 'Practice', 'Ignorance', 'Teaching abroad gave her valuable experience.', 'Yurt disinda ogretmenlik ona degerli bir deneyim kazandirdi.'],
+    ['Valuable', 'Degerli', 'Precious', 'Worthless', 'Teaching abroad gave her valuable experience.', 'Yurt disinda ogretmenlik ona degerli bir deneyim kazandirdi.'],
     ['Opportunity', 'Firsat', 'Chance', 'Obstacle', 'This scholarship is a great opportunity for you.', 'Bu burs senin icin harika bir firsat.'],
     ['Improve', 'Gelistirmek', 'Enhance', 'Worsen', 'Reading daily will improve your vocabulary.', 'Her gun okumak kelime dagarcigini gelistirecektir.'],
-    ['Interview', 'Mulakat', 'Meeting', 'Rejection', 'He prepared carefully for the job interview.', 'Is mulakati icin dikkatlice hazirlandi.'],
+    ['Accept', 'Kabul etmek', 'Approve', 'Refuse', 'She decided to accept the internship offer.', 'Staj teklifini kabul etmeye karar verdi.'],
     ['Solution', 'Cozum', 'Answer', 'Problem', 'We need to find a practical solution soon.', 'Yakinda pratik bir cozum bulmamiz gerekiyor.'],
-    ['Environment', 'Cevre', 'Nature', 'Pollution', 'Protecting the environment is everyone’s duty.', 'Cevreyi korumak herkesin gorevidir.'],
+    ['Protect', 'Korumak', 'Guard', 'Harm', 'Protecting the environment is everyone’s duty.', 'Cevreyi korumak herkesin gorevidir.'],
     ['Success', 'Basari', 'Achievement', 'Failure', 'Consistent effort is the key to success.', 'Istikrarli caba basarinin anahtaridir.'],
     ['Decision', 'Karar', 'Choice', 'Hesitation', 'Moving to another city was a tough decision.', 'Baska bir sehre tasinmak zor bir karardi.'],
     ['Confident', 'Ozguvenli', 'Assured', 'Shy', 'She sounded very confident during her speech.', 'Konusmasi sirasinda cok ozguvenli duyuluyordu.'],
@@ -59,23 +59,23 @@ window.KELIME_VERISI = {
     ['Encourage', 'Tesvik etmek', 'Motivate', 'Discourage', 'Good mentors encourage students to ask questions.', 'Iyi mentorlar ogrencileri soru sormaya tesvik eder.'],
     ['Reliable', 'Guvenilir', 'Trustworthy', 'Unsteady', 'Always verify facts from a reliable source.', 'Bilgileri her zaman guvenilir bir kaynaktan dogrula.'],
     ['Independent', 'Bagimsiz', 'Autonomous', 'Dependent', 'Learning to cook makes students more independent.', 'Yemek yapmayi ogrenmek ogrencileri daha bagimsiz kilar.'],
-    ['Schedule', 'Program / Takvim', 'Timetable', 'Disorder', 'A clear study schedule reduces exam stress.', 'Net bir calisma programi sinav stresini azaltir.'],
+    ['Reduce', 'Azaltmak', 'Decrease', 'Increase', 'A clear study schedule helps reduce exam stress.', 'Net bir calisma programi sinav stresini azaltmaya yardim eder.'],
     ['Maintain', 'Surdurmek / Korumak', 'Preserve', 'Abandon', 'Regular exercise helps maintain good health.', 'Duzenli egzersiz sagligi korumaya yardim eder.'],
     ['Efficient', 'Verimli', 'Productive', 'Wasteful', 'Taking short notes is an efficient habit.', 'Kisa notlar almak verimli bir aliskanliktir.'],
     ['Postpone', 'Ertelemek', 'Delay', 'Advance', 'They had to postpone the outdoor concert due to rain.', 'Yagmur nedeniyle acik hava konserini ertelemek zorunda kaldilar.'],
-    ['Compare', 'Karsilastirmak', 'Contrast', 'Ignore', 'Compare both dictionaries before choosing one.', 'Birini secmeden once iki sozlugu karsilastir.'],
+    ['Include', 'Dahil etmek / Icermek', 'Contain', 'Exclude', 'The grammar guide includes helpful examples.', 'Dil bilgisi rehberi faydali ornekler icerir.'],
     ['Achieve', 'Basarmak', 'Accomplish', 'Fail', 'With patience, you can achieve fluency.', 'Sabirla akicilik basarabilirsin.'],
     ['Temporary', 'Gecici', 'Brief', 'Permanent', 'Remote work was initially seen as a temporary measure.', 'Uzaktan calisma baslangicta gecici bir onlem olarak goruluyordu.']
   ],
   B2: [
     ['Achievement', 'Basari', 'Accomplishment', 'Failure', 'Winning the science prize was a remarkable achievement.', 'Bilim odulunu kazanmak dikkate deger bir basariydi.'],
-    ['Perspective', 'Bakis acisi', 'Viewpoint', 'Blindness', 'Travel helps you see life from a new perspective.', 'Seyahat hayati yeni bir bakis acisiyla gormeni saglar.'],
+    ['Expand', 'Genisletmek', 'Broaden', 'Shrink', 'Travel helps expand your perspective on life.', 'Seyahat hayata bakis acini genisletmene yardim eder.'],
     ['Negotiate', 'Muzakere etmek', 'Bargain', 'Refuse', 'The two companies met to negotiate a fair contract.', 'Iki sirket adil bir sozlesme muzakere etmek icin bulustu.'],
     ['Consequence', 'Sonuc', 'Outcome', 'Cause', 'Every major choice carries long-term consequences.', 'Her buyuk secim uzun vadeli sonuclar tasir.'],
-    ['Innovation', 'Yenilik', 'Breakthrough', 'Tradition', 'Technological innovation has reshaped modern education.', 'Teknolojik yenilik modern egitimi yeniden sekillendirdi.'],
+    ['Modern', 'Modern / Cagdas', 'Contemporary', 'Traditional', 'Technological progress has reshaped modern education.', 'Teknolojik ilerleme modern egitimi yeniden sekillendirdi.'],
     ['Motivation', 'Motivasyon', 'Drive', 'Apathy', 'Clear goals keep your motivation high.', 'Net hedefler motivasyonunu yuksek tutar.'],
     ['Challenge', 'Zorluk / Meydan okuma', 'Difficulty', 'Ease', 'Learning a second language is a rewarding challenge.', 'Ikinci bir dil ogrenmek odullendirici bir zorluktur.'],
-    ['Strategy', 'Strateji', 'Plan', 'Chaos', 'Active recall is an effective study strategy.', 'Aktif hatirlama etkili bir calisma stratejisidir.'],
+    ['Organized', 'Duzenli / Planli', 'Systematic', 'Chaotic', 'An organized study plan improves exam accuracy.', 'Duzenli bir calisma plani sinav dogrulugunu artirir.'],
     ['Collaboration', 'Is birligi', 'Teamwork', 'Conflict', 'Successful research relies on close collaboration.', 'Basarili arastirmalar yakin is birligine dayanir.'],
     ['Resilience', 'Dayaniklilik', 'Endurance', 'Fragility', 'Resilience helps people recover from setbacks.', 'Dayaniklilik insanlarin aksiliklerden toparlanmasina yardim eder.'],
     ['Inevitably', 'Kacinilmaz olarak', 'Unavoidably', 'Avoidably', 'Rising costs will inevitably affect small businesses.', 'Artan maliyetler kacinilmaz olarak kucuk isletmeleri etkileyecektir.'],
@@ -118,19 +118,19 @@ window.KELIME_VERISI = {
     ['Mellifluous', 'Kulaga hos gelen', 'Melodious', 'Cacophonous', 'Her mellifluous voice captivated the entire audience.', 'Kulaga hos gelen sesi tum dinleyicileri buyuledi.'],
     ['Obfuscate', 'Kafa karistirmak / Gizlemek', 'Obscure', 'Elucidate', 'Technical jargon should not be used to obfuscate simple facts.', 'Teknik jargon basit gercekleri gizlemek icin kullanilmamalidir.'],
     ['Quintessential', 'En tipik / Ozgun', 'Archetypal', 'Atypical', 'Tea in a tulip glass is quintessential Turkish hospitality.', 'Ince belli bardakta cay, Turk misafirperverliginin en tipik ornegidir.'],
-    ['Serendipity', 'Tesadufi guzel kesif', 'Fortuity', 'Design', 'Penicillin was discovered through scientific serendipity.', 'Penisilin bilimsel bir tesaduf sonucu kesfedildi.'],
+    ['Fortuitous', 'Tesadufi / Sansli', 'Accidental', 'Intentional', 'Penicillin resulted from a fortuitous laboratory discovery.', 'Penisilin tesadufi bir laboratuvar kesfi sonucunda ortaya cikti.'],
     ['Perspicacious', 'Keskin zekali / Sezgili', 'Astute', 'Obtuse', 'A perspicacious critic spots flaws others overlook.', 'Keskin zekali bir elestirmen baskalarinin gozden kacirdigi hatalari yakalar.'],
     ['Ineffable', 'Tarif edilemez', 'Indescribable', 'Expressible', 'Standing above the clouds brought an ineffable sense of peace.', 'Bulutlarin uzerinde durmak tarif edilemez bir huzur verdi.'],
     ['Supercilious', 'Kibirli / Tepeden bakan', 'Disdainful', 'Humble', 'His supercilious tone alienated potential allies.', 'Tepeden bakan uslubu potansiyel muttefikleri uzaklastirdi.'],
     ['Exacerbate', 'Kotulestirmek / Siddetlendirmek', 'Worsen', 'Ameliorate', 'Ignoring early symptoms can exacerbate chronic conditions.', 'Erken belirtileri gormezden gelmek kronik durumlari kotulestirebilir.'],
-    ['Panacea', 'Her derde deva', 'Cure-all', 'Poison', 'No single economic policy serves as a panacea for inflation.', 'Hicbir tek ekonomik politika enflasyon icin her derde deva degildir.'],
+    ['Altruistic', 'Ozverili / Digerkam', 'Selfless', 'Selfish', 'Her altruistic volunteer work inspired the whole town.', 'Ozverili gonullu calismalari tum kasabaya ilham verdi.'],
     ['Equivocal', 'Muallak / Cift anlamli', 'Ambiguous', 'Unequivocal', 'The spokesperson gave an equivocal answer to the press.', 'Sozcu basina muallak bir yanit verdi.'],
     ['Recalcitrant', 'Inatci / Boyun egmeyen', 'Defiant', 'Compliant', 'Even recalcitrant critics acknowledged the study’s rigor.', 'Inatci elestirmenler bile calismanin titizligini kabul etti.'],
-    ['Idiosyncratic', 'Kendi ozgu / Nev-i sahsina munhasir', 'Peculiar', 'Conventional', 'The novelist is famed for her idiosyncratic syntax.', 'Romanci kendine ozgu soz dizimiyle unludur.'],
+    ['Idiosyncratic', 'Kendine ozgu', 'Peculiar', 'Conventional', 'The novelist is famed for her idiosyncratic syntax.', 'Romanci kendine ozgu soz dizimiyle unludur.'],
     ['Vicarious', 'Baskasi araciligiyla hissedilen', 'Indirect', 'Firsthand', 'Travel memoirs offer readers a vicarious sense of adventure.', 'Gezi anilari okurlara dolayli bir macera duygusu sunar.'],
     ['Magnanimous', 'Alicenap / Bagislayici', 'Generous', 'Petty', 'She was magnanimous in victory and praised her rival.', 'Zaferde alicenap davrandi ve rakibini ovdu.'],
     ['Fastidious', 'Asiri titiz / Kilikirk yaran', 'Meticulous', 'Sloppy', 'Fastidious archivists catalog every fragile manuscript.', 'Titiz arsivciler her kirilgan el yazmasini kataloglar.'],
-    ['Anachronism', 'Cag disilik / Tarih hatasi', 'Misplacement', 'Modernity', 'A wristwatch in an ancient Roman film is an anachronism.', 'Antik Roma filmindeki kol saati bir tarih hatasidir.'],
+    ['Succinct', 'Kisa ve oz', 'Concise', 'Verbose', 'The scientist gave a succinct answer to a complex question.', 'Bilim insani karmasik bir soruya kisa ve oz bir yanit verdi.'],
     ['Vindicate', 'Aklamak / Hakli cikarmak', 'Exonerate', 'Incriminate', 'Decades later, archival records helped vindicate his theory.', 'On yillar sonra arsiv kayitlari teorisini hakli cikarmaya yardim etti.']
   ]
 };
@@ -990,3 +990,95 @@ window.SEVIYE_TESTLERI = {
     ['No single policy acts as a ___ for complex socioeconomic challenges.', ['panacea', 'discrepancy', 'conundrum', 'corollary'], 0, 'Panacea = Her derde deva cozum.', 'Panacea', 'Her derde deva']
   ]
 };
+
+window.GUNUN_DEYIMLERI = [
+  { deyim: 'Break the ice', tr: 'Buzları eritmek / ilk gerginliği atmak', aciklama: 'Yeni tanışılan ortamlarda sohbet başlatarak gerginliği azaltmak.', seviye: 'B1', ornekEn: 'A quick joke helped break the ice at the start of the meeting.', ornekTr: 'Kısa bir şaka toplantının başında buzları eritmeye yardımcı oldu.' },
+  { deyim: 'Call it a day', tr: 'Bugünlük paydos etmek / işi bitirmek', aciklama: 'Çalışmayı o gün için sonlandırmaya karar vermek.', seviye: 'B1', ornekEn: 'We have practiced for two hours; let us call it a day.', ornekTr: 'İki saattir pratik yaptık; hadi bugünlük bitirelim.' },
+  { deyim: 'Hit the nail on the head', tr: 'Tam isabet ettirmek / tam üstüne basmak', aciklama: 'Bir sorunu veya gerçeği tam olarak doğru ifade etmek.', seviye: 'B2', ornekEn: 'You hit the nail on the head when you pointed out the budget gap.', ornekTr: 'Bütçe açığına dikkat çektiğinde tam üstüne bastın.' },
+  { deyim: 'A piece of cake', tr: 'Çocuk oyuncağı / çok kolay', aciklama: 'Hiç zorlanmadan yapılabilecek kadar kolay bir iş.', seviye: 'A2', ornekEn: 'After regular practice, the A2 vocabulary quiz was a piece of cake.', ornekTr: 'Düzenli pratikten sonra A2 kelime testi çocuk oyuncağıydı.' },
+  { deyim: 'Once in a blue moon', tr: 'Kırk yılda bir / çok nadir', aciklama: 'Çok seyrek gerçekleşen durumları anlatır.', seviye: 'B1', ornekEn: 'My cousin lives abroad, so we only meet once in a blue moon.', ornekTr: 'Kuzenim yurt dışında yaşadığı için kırk yılda bir görüşüyoruz.' },
+  { deyim: 'Under the weather', tr: 'Keyifsiz / biraz rahatsız hissetmek', aciklama: 'Hafif hasta, yorgun veya halsiz olma durumu.', seviye: 'B1', ornekEn: 'I am feeling a bit under the weather today, so I will stay home.', ornekTr: 'Bugün biraz halsiz hissediyorum, o yüzden evde kalacağım.' },
+  { deyim: 'Look forward to', tr: 'Dört gözle beklemek', aciklama: 'YDS’de çok sık çıkar! Ardından mutlaka fiil + -ing (gerund) veya isim gelir.', seviye: 'B1', ornekEn: 'I look forward to hearing from you soon.', ornekTr: 'Sizden yakında haber almayı dört gözle bekliyorum.' },
+  { deyim: 'Make ends meet', tr: 'İki yakayı bir araya getirmek / geçinmek', aciklama: 'Gelirle temel yaşam giderlerini zorlukla ya da ucu ucuna karşılamak.', seviye: 'B2', ornekEn: 'Rising rent made it harder for young graduates to make ends meet.', ornekTr: 'Artan kiralar yeni mezunların geçinmesini zorlaştırdı.' },
+  { deyim: 'Take into account', tr: 'Göz önünde bulundurmak / hesaba katmak', aciklama: 'YDS okuma parçalarının vazgeçilmez kalıbıdır (consider).', seviye: 'B2', ornekEn: 'Policy makers must take local climate conditions into account.', ornekTr: 'Politika yapıcılar yerel iklim koşullarını hesaba katmalıdır.' },
+  { deyim: 'Rule of thumb', tr: 'Pratik kural / genel kaide', aciklama: 'Kesin bilimsel ölçü olmasa da deneyime dayalı iş gören pratik yöntem.', seviye: 'C1', ornekEn: 'As a rule of thumb, review new words within twenty-four hours.', ornekTr: 'Genel kural olarak yeni kelimeleri 24 saat içinde tekrar et.' },
+  { deyim: 'Think outside the box', tr: 'Kalıpların dışında düşünmek', aciklama: 'Alışılmış yöntemlerin ötesinde yaratıcı çözüm üretmek.', seviye: 'B2', ornekEn: 'To solve the energy shortage, engineers had to think outside the box.', ornekTr: 'Enerji açığını çözmek için mühendisler kalıpların dışında düşünmek zorunda kaldı.' },
+  { deyim: 'Come across', tr: 'Tesadüfen karşılaşmak / rastlamak', aciklama: 'Bir kitapta, internette veya sokakta beklenmedik şekilde rastlamak.', seviye: 'B1', ornekEn: 'I came across a fascinating article about marine ecosystems.', ornekTr: 'Deniz ekosistemleri hakkında büyüleyici bir makaleye rastladım.' },
+  { deyim: 'Bite the bullet', tr: 'Dişini sıkıp zorluğa katlanmak', aciklama: 'Kaçınılmaz ama zor bir durumu cesaretle kabul edip yapmak.', seviye: 'C1', ornekEn: 'He decided to bite the bullet and speak only English all week.', ornekTr: 'Dişini sıkıp bütün hafta yalnızca İngilizce konuşmaya karar verdi.' },
+  { deyim: 'Burn the midnight oil', tr: 'Sabahlara kadar çalışmak / dirsek çürütmek', aciklama: 'Gece geç saatlere kadar ders veya iş çalışmak.', seviye: 'B2', ornekEn: 'Many candidates burn the midnight oil before the national exam.', ornekTr: 'Birçok aday ulusal sınav öncesinde gece geç saatlere kadar çalışır.' },
+  { deyim: 'Get out of hand', tr: 'Kontrolden çıkmak', aciklama: 'Bir durumun yönetilemez hale gelmesi.', seviye: 'B2', ornekEn: 'Without early intervention, small misunderstandings can get out of hand.', ornekTr: 'Erken müdahale olmazsa küçük yanlış anlaşılmalar kontrolden çıkabilir.' },
+  { deyim: 'Put off', tr: 'Ertelemek (postpone)', aciklama: 'YDS’de eş anlamlısı en çok sorulan phrasal verb’lerden biridir.', seviye: 'B1', ornekEn: 'Never put off until tomorrow what you can practice today.', ornekTr: 'Bugün pratik yapabileceğin şeyi asla yarına erteleme.' },
+  { deyim: 'Cut corners', tr: 'İşten çalmak / ucuza kaçıp kaliteyi düşürmek', aciklama: 'Zaman veya para kazanmak için standartları düşürmek.', seviye: 'C1', ornekEn: 'Cutting corners during bridge construction leads to severe safety risks.', ornekTr: 'Köprü inşaatında kaliteden kısmak ciddi güvenlik risklerine yol açar.' },
+  { deyim: 'In the long run', tr: 'Uzun vadede', aciklama: 'Kısa sürede değil, zaman geçtikçe ortaya çıkacak sonuçlar için kullanılır.', seviye: 'B2', ornekEn: 'Reading ten minutes daily pays off enormously in the long run.', ornekTr: 'Her gün 10 dakika okumak uzun vadede büyük karşılık verir.' },
+  { deyim: 'On the same page', tr: 'Aynı fikirde / ortak anlayışta olmak', aciklama: 'Bir grubun konu üzerinde tamamen anlaşmış olması.', seviye: 'B2', ornekEn: 'Let us review the schedule so everyone is on the same page.', ornekTr: 'Herkesin ortak noktada olması için programı gözden geçirelim.' },
+  { deyim: 'Bring about', tr: 'Sebep olmak / beraberinde getirmek', aciklama: 'YDS’de sıkça çıkan "cause / lead to" anlamındaki phrasal verb.', seviye: 'B2', ornekEn: 'Clean water access brought about a dramatic drop in illness.', ornekTr: 'Temiz suya erişim hastalıklarda büyük bir düşüşü beraberinde getirdi.' },
+  { deyim: 'Blessing in disguise', tr: 'Şerden doğan hayır', aciklama: 'İlk başta kötü görünüp sonradan çok iyi sonuçlar doğuran olay.', seviye: 'C1', ornekEn: 'Missing that train turned out to be a blessing in disguise.', ornekTr: 'O treni kaçırmak sonradan hayırlı bir fırsata dönüştü.' },
+  { deyim: 'Keep an eye on', tr: 'Göz kulak olmak / yakından izlemek', aciklama: 'Bir şeye dikkat edip kontrol altında tutmak.', seviye: 'A2', ornekEn: 'Could you keep an eye on my bag for two minutes?', ornekTr: 'İki dakika çantama göz kulak olabilir misin?' },
+  { deyim: 'Figure out', tr: 'Çözmek / anlamını kavramak', aciklama: 'Düşünerek veya araştırarak bir problemin çözümünü bulmak.', seviye: 'B1', ornekEn: 'She finally figured out how passive voice works in English.', ornekTr: 'Sonunda İngilizcede edilgen yapının nasıl çalıştığını çözdü.' },
+  { deyim: 'Tip of the iceberg', tr: 'Buzdağının görünen kısmı', aciklama: 'Büyük bir meselenin yalnızca küçük, fark edilen bölümü.', seviye: 'B2', ornekEn: 'The visible plastic waste is merely the tip of the iceberg.', ornekTr: 'Görünen plastik atık yalnızca buzdağının görünen kısmıdır.' },
+  { deyim: 'Bear in mind', tr: 'Akılda tutmak / unutmamak', aciklama: 'Karar verirken önemli bir ayrıntıyı göz ardı etmemek.', seviye: 'C1', ornekEn: 'Bear in mind that context shapes the meaning of most words.', ornekTr: 'Bağlamın çoğu kelimenin anlamını şekillendirdiğini akılda tut.' },
+  { deyim: 'Give up', tr: 'Pes etmek / bırakmak', aciklama: 'Bir alışkanlığı terk etmek veya çabalamaktan vazgeçmek.', seviye: 'A2', ornekEn: 'Do not give up even when grammar rules feel challenging.', ornekTr: 'Dil bilgisi kuralları zor gelse bile asla pes etme.' },
+  { deyim: 'Bridge the gap', tr: 'Aradaki açığı / farkı kapatmak', aciklama: 'İki grup, seviye veya fikir arasındaki mesafeyi azaltmak.', seviye: 'C1', ornekEn: 'Bilingual stories help bridge the gap between reading and speaking.', ornekTr: 'İki dilli hikayeler okuma ile konuşma arasındaki farkı kapatmaya yardımcı olur.' },
+  { deyim: 'By and large', tr: 'Genel olarak / büyük ölçüde', aciklama: 'İstisnalar olsa da bütüne bakıldığında doğru olan durumlar için.', seviye: 'C1', ornekEn: 'By and large, the new curriculum received positive feedback.', ornekTr: 'Genel olarak yeni müfredat olumlu geri bildirim aldı.' },
+  { deyim: 'Turn down', tr: 'Reddetmek / (sesi) kısmak', aciklama: 'Bir teklifi geri çevirmek veya ses/ısı seviyesini azaltmak.', seviye: 'B1', ornekEn: 'He turned down the job offer because it required constant travel.', ornekTr: 'Sürekli seyahat gerektirdiği için iş teklifini reddetti.' },
+  { deyim: 'Food for thought', tr: 'Üzerine düşünülecek konu / kafa yoracak fikir', aciklama: 'İnsanı ciddi şekilde düşünmeye sevk eden söz veya gözlem.', seviye: 'C2', ornekEn: 'The professor’s final question gave the seminar plenty of food for thought.', ornekTr: 'Profesörün son sorusu seminere üzerine kafa yorulacak bolca fikir verdi.' }
+];
+
+window.SEVIYE_TESPIT_SORULARI = [
+  {
+    seviye: 'A1',
+    soru: 'My brother ___ coffee every morning before work.',
+    sec: ['drinks', 'drink', 'is drink', 'drinking'],
+    dogru: 0,
+    aciklama: 'He/She/My brother öznesiyle geniş zamanda fiil -s takısı alır (drinks).'
+  },
+  {
+    seviye: 'A2',
+    soru: 'While we ___ home yesterday evening, it started to snow heavily.',
+    sec: ['were walking', 'walk', 'have walked', 'are walking'],
+    dogru: 0,
+    aciklama: 'Geçmişte devam eden eylem için Past Continuous (were walking) kullanılır.'
+  },
+  {
+    seviye: 'B1',
+    soru: 'She has been working at the hospital ___ nearly six years.',
+    sec: ['for', 'since', 'during', 'ago'],
+    dogru: 0,
+    aciklama: 'Süre uzunluğu ("nearly six years") belirtildiğinde "for" kullanılır.'
+  },
+  {
+    seviye: 'B1',
+    soru: '___ the heavy rain, hundreds of spectators attended the open-air concert.',
+    sec: ['Despite', 'Although', 'Because', 'Unless'],
+    dogru: 0,
+    aciklama: 'İsim öbeğinin ("the heavy rain") önünde zıtlık bildirmek için "Despite" gelir.'
+  },
+  {
+    seviye: 'B2',
+    soru: 'If the team had checked the data twice, they ___ that costly mistake.',
+    sec: ['would not have made', 'will not make', 'did not make', 'would not make'],
+    dogru: 0,
+    aciklama: 'Type 3 geçmiş koşul cümlesinin sonuç kısmında "would (not) have + V3" kullanılır.'
+  },
+  {
+    seviye: 'B2',
+    soru: 'New solar panels ___ on the library roof at the moment.',
+    sec: ['are being installed', 'are installing', 'have installed', 'installed'],
+    dogru: 0,
+    aciklama: '"at the moment" + edilgen anlam -> Present Continuous Passive (are being installed).'
+  },
+  {
+    seviye: 'C1',
+    soru: 'Not only ___ the funding goal, but the campaign also attracted international partners.',
+    sec: ['did the project exceed', 'the project exceeded', 'exceeded the project', 'has exceeded the project'],
+    dogru: 0,
+    aciklama: '"Not only" cümle başına gelince devrik yapı (Aux + Özne + Fiil) gerekir.'
+  },
+  {
+    seviye: 'C2',
+    soru: 'Had it not been for her meticulous research, the archival discrepancy ___ unnoticed.',
+    sec: ['might have gone', 'will go', 'goes', 'has been going'],
+    dogru: 0,
+    aciklama: 'Devrik Type 3 koşulda ("Had it not been for...") sonuç kısmı "would/might have + V3" olur.'
+  }
+];

@@ -79,6 +79,11 @@ var testListesi = [];
 var testIndex = 0;
 var mevcutSoru = null;
 var testCevaplandi = false;
+var testDurum = {};
+try {
+  var td = JSON.parse(localStorage.getItem('mrt_test_durum') || '{}');
+  if (td && typeof td === 'object') testDurum = td;
+} catch (e) {}
 
 var ydsSeviye = seviye;
 var ydsListesi = [];
@@ -92,6 +97,13 @@ var ydsKategoriStats = {};
 var ydsZamanliMod = false;
 var ydsKalanSaniye = 2700; // 45 minutes
 var ydsSayacInterval = null;
+var ydsAktifAiMod = false;
+var ydsSonYuklenenAnahtar = '';
+var ydsDurum = {};
+try {
+  var yd = JSON.parse(localStorage.getItem('mrt_yds_durum') || '{}');
+  if (yd && typeof yd === 'object') ydsDurum = yd;
+} catch (e) {}
 
 var bilemediklerim = [];
 var dikteListesi = [];
@@ -484,7 +496,11 @@ function adminGirisTamamla(token, recoveryCode) {
   isAdmin = true;
   adminToken = token || '';
   girisYapildi = true;
-  try { sessionStorage.removeItem('mrt_oturum'); } catch (e) {}
+  try {
+    sessionStorage.setItem('mrt_oturum', 'admin');
+    sessionStorage.removeItem('mrt_davet_kod');
+  } catch (e) {}
+  document.documentElement.classList.remove('oturum-hazir');
   var s11 = document.getElementById('sayfa11');
   if (s11) s11.style.display = 'block';
   document.getElementById('davetEkrani').style.display = 'none';
@@ -498,12 +514,29 @@ function adminGirisTamamla(token, recoveryCode) {
 }
 
 function cikisYap() {
-  if (!confirm('Cikis yapmak istiyor musun?')) return;
+  var modal = document.getElementById('cikisOnayModal');
+  if (modal) {
+    modal.style.display = 'flex';
+    return;
+  }
+  cikisOnayla();
+}
+
+function cikisIptal() {
+  var modal = document.getElementById('cikisOnayModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function cikisOnayla() {
+  cikisIptal();
   isAdmin = false;
   adminToken = '';
   sonKurtarmaKodu = '';
   girisYapildi = false;
-  try { sessionStorage.removeItem('mrt_oturum'); } catch (e) {}
+  try {
+    sessionStorage.removeItem('mrt_oturum');
+    sessionStorage.removeItem('mrt_davet_kod');
+  } catch (e) {}
   fetch('/api/yonetici-cikis', { method: 'POST' }).catch(function () {});
   ydsSayacDurdur();
   davetiyeButonSil();
@@ -541,6 +574,46 @@ async function davetListesiniTemizle() {
   davetListesiniGoster();
 }
 
+function getCihazId() {
+  var id = '';
+  try {
+    id = localStorage.getItem('mrt_cihaz_id') || '';
+    if (!id || !/^[a-zA-Z0-9_-]{6,64}$/.test(id)) {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        id = 'dev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      } else {
+        id = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      }
+      localStorage.setItem('mrt_cihaz_id', id);
+    }
+  } catch (e) {
+    id = 'dev_' + Math.random().toString(36).slice(2, 12);
+  }
+  return id;
+}
+
+function formatDavetTarih(iso) {
+  if (!iso) return '-';
+  try {
+    return new Date(iso).toLocaleString('tr-TR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch (e) {
+    return String(iso).slice(0, 16);
+  }
+}
+
+function cihazIkon(tur, etiket) {
+  var t = String(tur || etiket || '').toLowerCase();
+  if (t.indexOf('tablet') !== -1 || t.indexOf('ipad') !== -1) return '📲';
+  if (t.indexOf('telefon') !== -1 || t.indexOf('iphone') !== -1 || t.indexOf('mobile') !== -1) return '📱';
+  if (t.indexOf('bilgisayar') !== -1 || t.indexOf('windows') !== -1 || t.indexOf('mac') !== -1 || t.indexOf('linux') !== -1) return '💻';
+  return '🖥️';
+}
+
 async function davetListesiniGoster() {
   var el = document.getElementById('davetListesi');
   if (!isAdmin) {
@@ -555,18 +628,50 @@ async function davetListesiniGoster() {
       return;
     }
     var data = await resp.json();
+    var maxCihaz = Number(data.maxCihaz) || 3;
     var l = Array.isArray(data.davetler) ? data.davetler : [];
     if (!l.length) {
-      el.innerHTML = '<p>Henuz davetiye yok</p>';
+      el.innerHTML = '<p>Henuz davetiye yok. Yukaridan yeni MRT- kodu olusturabilirsin.</p>';
       return;
     }
     el.innerHTML = l.map(function (d) {
       var kod = escHtml(d.kod);
       var isim = escHtml(d.isim);
-      return '<div style="border:1px solid #ddd;padding:8px;border-radius:10px;margin:4px"><b>' +
-        kod + '</b> - ' + isim +
-        ' <button type="button" data-kod="' + kod + '" onclick="davetSil(this.getAttribute(\'data-kod\'))">Sil</button>' +
-        ' <button type="button" data-kod="' + kod + '" onclick="seciliKoduKullan(this.getAttribute(\'data-kod\'))">Sec</button></div>';
+      var cihazlar = Array.isArray(d.cihazlar) ? d.cihazlar : [];
+      var kullanimSay = Number(d.kullanimSayisi) || 0;
+      var cihazSay = cihazlar.length;
+      var limitDolu = cihazSay >= maxCihaz;
+      var durumRozet = kullanimSay > 0
+        ? '<span style="display:inline-block;background:' + (limitDolu ? '#FEE2E2' : '#E8FFF5') + ';color:' + (limitDolu ? '#991b1b' : '#0f766e') + ';padding:3px 9px;border-radius:8px;font-size:12px;font-weight:bold">' +
+          (limitDolu ? '🔒 ' : '🟢 ') + cihazSay + '/' + maxCihaz + ' Cihaz • ' + kullanimSay + ' giris' +
+          (limitDolu ? ' (Limit Dolu)' : '') + '</span>'
+        : '<span style="display:inline-block;background:#f1f5f9;color:#64748b;padding:3px 9px;border-radius:8px;font-size:12px">⚪ 0/' + maxCihaz + ' Cihaz (Henuz giris yok)</span>';
+
+      var cihazHtml = cihazlar.length
+        ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:12px;color:#334155">' +
+          cihazlar.map(function (c, idx) {
+            var cid = escHtml(c.id);
+            var ikon = cihazIkon(c.tur, c.etiket);
+            return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 7px;margin:4px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">' +
+              '<div>' + ikon + ' <b>Cihaz #' + (idx + 1) + ':</b> ' + escHtml(c.etiket || 'Cihaz') +
+              ' <span style="color:#64748b">(' + (Number(c.girisSayisi) || 1) + ' giris • Son: ' + escHtml(formatDavetTarih(c.sonGiris)) + ')</span></div>' +
+              '<button type="button" data-kod="' + kod + '" data-cihaz="' + cid + '" onclick="davetCihazSil(this.getAttribute(\'data-kod\'), this.getAttribute(\'data-cihaz\'))" style="background:#FF4757;color:#fff;border:0;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;cursor:pointer">🗑️ Cihazi Sil</button>' +
+              '</div>';
+          }).join('') +
+          '</div>'
+        : '';
+
+      return '<div style="border:1px solid #cbd5e1;background:#fff;padding:10px;border-radius:12px;margin:6px 0">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<div><b>' + kod + '</b> - ' + isim + '</div>' +
+        '<div>' +
+        ' <button type="button" data-kod="' + kod + '" onclick="davetSil(this.getAttribute(\'data-kod\'))">Kodu Sil</button>' +
+        ' <button type="button" data-kod="' + kod + '" onclick="seciliKoduKullan(this.getAttribute(\'data-kod\'))">Sec</button>' +
+        '</div>' +
+        '</div>' +
+        '<div style="margin-top:6px">' + durumRozet + '</div>' +
+        cihazHtml +
+        '</div>';
     }).join('');
   } catch (e) {
     el.innerHTML = '<p>Davetiyeler yuklenemedi.</p>';
@@ -579,6 +684,7 @@ function seciliKoduKullan(kod) {
   var s = document.getElementById('davetSonuc');
   s.style.display = 'block';
   s.innerText = 'SECILDI: ' + kod;
+  whatsappLinkGuncelle();
 }
 
 async function davetSil(kod) {
@@ -592,33 +698,54 @@ async function davetSil(kod) {
   davetListesiniGoster();
 }
 
+async function davetCihazSil(kod, cihazId) {
+  if (!isAdmin || !kod || !cihazId) return;
+  try {
+    await fetch('/api/davetler/' + encodeURIComponent(kod) + '/cihaz/' + encodeURIComponent(cihazId), {
+      method: 'DELETE',
+      headers: adminHeaders()
+    });
+  } catch (e) {}
+  davetListesiniGoster();
+}
+
 async function davetGiris() {
   var k = temizleKod(document.getElementById('davetInput').value).toUpperCase();
   var hataEl = document.getElementById('davetHata');
   hataEl.innerText = '';
 
+  if (!k) {
+    hataEl.innerText = 'Misafir girisi kapali. Lutfen gecerli bir davetiye kodu girin.';
+    return;
+  }
+  if (k.indexOf('MRT-') !== 0 || k.length < 6) {
+    hataEl.innerText = 'Gecersiz format. Davetiye kodu MRT- ile baslamali.';
+    return;
+  }
+
   try {
     var resp = await fetch('/api/davet-dogrula', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kod: k })
+      body: JSON.stringify({ kod: k, cihazId: getCihazId() })
     });
     var data = await resp.json();
     if (!resp.ok || !data.ok) {
-      hataEl.innerText = data.error || 'Kod MRT- ile baslamali.';
+      hataEl.innerText = data.error || 'Bu davetiye kodu gecersiz veya silinmis.';
       return;
     }
   } catch (e) {
-    if (k !== '' && k.indexOf('MRT-') !== 0) {
-      hataEl.innerText = 'Kod MRT- ile baslamali.';
-      return;
-    }
+    hataEl.innerText = 'Sunucuya baglanilamadi. Davetiye dogrulamasi icin internet baglantisi gerekir.';
+    return;
   }
 
   isAdmin = false;
   adminToken = '';
   girisYapildi = true;
-  try { sessionStorage.setItem('mrt_oturum', 'ogrenci'); } catch (e) {}
+  try {
+    sessionStorage.setItem('mrt_oturum', 'ogrenci');
+    sessionStorage.setItem('mrt_davet_kod', k);
+  } catch (e) {}
   davetiyeButonSil();
   var dl = document.getElementById('davetListesi');
   if (dl) dl.innerHTML = '';
@@ -772,6 +899,7 @@ async function davetOlustur() {
     var sn = document.getElementById('davetSonuc');
     sn.style.display = 'block';
     sn.innerText = 'OLUSTU: ' + kod;
+    whatsappLinkGuncelle();
     davetListesiniGoster();
     document.getElementById('davetQrAlani').style.display = 'block';
     document.getElementById('qrKodYazi').innerText = kod;
@@ -787,17 +915,43 @@ async function davetOlustur() {
 function kodYoksaUyari() {
   var ps = document.getElementById('paylasSonuc');
   if (!window.sonKod) {
-    if (ps) ps.innerText = 'Once kod uret!';
+    if (ps) ps.innerText = 'Once kod uret veya listeden Sec!';
     return true;
   }
   return false;
 }
 
-function paylasWhatsApp() {
-  if (!isAdmin || kodYoksaUyari()) return;
+function whatsappLinkOlustur() {
+  if (!window.sonKod) return '#';
+  var link = window.sonLink || (window.location.origin + window.location.pathname + '?davet=' + encodeURIComponent(window.sonKod));
+  var telEl = document.getElementById('davetTelefon');
+  var tel = (telEl ? telEl.value : '').replace(/\D/g, '');
+  var hedef = '';
+  if (tel.length >= 10) {
+    hedef = tel.length === 10 ? '90' + tel : (tel.indexOf('0') === 0 ? '9' + tel : tel);
+  }
+  var mesaj = 'Davetiyen: ' + window.sonKod + ' Link: ' + link;
+  return 'https://wa.me/' + hedef + '?text=' + encodeURIComponent(mesaj);
+}
+
+function whatsappLinkGuncelle() {
+  var btn = document.getElementById('whatsappLinkBtn');
+  if (!btn) return;
+  if (!window.sonKod) {
+    btn.href = '#';
+    return;
+  }
+  btn.href = whatsappLinkOlustur();
   var ps = document.getElementById('paylasSonuc');
-  var url = 'https://wa.me/?text=' + encodeURIComponent('Davetiyen: ' + window.sonKod + ' Link: ' + window.sonLink);
-  if (ps) ps.innerHTML = '<a href="' + escHtml(url) + '" target="_blank" rel="noopener">WhatsApp Baglantisini Ac</a>';
+  if (ps && ps.innerText && ps.innerText.indexOf('Once kod uret') !== -1) {
+    ps.innerText = '';
+  }
+}
+
+function whatsappLinkTikla() {
+  if (!isAdmin || kodYoksaUyari()) return false;
+  whatsappLinkGuncelle();
+  return true;
 }
 
 function paylasSms() {
@@ -830,6 +984,7 @@ function puanEkle(miktar) {
   var p2 = document.getElementById('puan2');
   if (p1) p1.innerText = puan;
   if (p2) p2.innerText = puan;
+  if (typeof xpBarGuncelle === 'function') xpBarGuncelle();
 }
 
 function bugunTarih() {
@@ -900,25 +1055,32 @@ function bilemediklerimeEkle(veri) {
 
   var key = String(obj.kelime || obj.soru || '').trim();
   if (!key) return;
+  var hedefSoru = obj.soru || ('"' + key + '" ne demek?');
 
-  var mevcut = bilemediklerim.find(function (x) { return x.kelime === key; });
+  var mevcut = bilemediklerim.find(function (x) {
+    return x.kelime === key && (!x.soru || !obj.soru || x.soru === hedefSoru);
+  });
   if (mevcut) {
-    mevcut.soru = obj.soru || mevcut.soru;
+    mevcut.soru = hedefSoru;
     mevcut.dogru = obj.dogru || mevcut.dogru;
     mevcut.secenekler = Array.isArray(obj.secenekler) && obj.secenekler.length ? obj.secenekler : mevcut.secenekler;
     mevcut.aciklama = obj.aciklama || mevcut.aciklama || '';
     mevcut.kaynak = obj.kaynak || mevcut.kaynak || 'Test';
+    if (obj.pasajBaslik) mevcut.pasajBaslik = obj.pasajBaslik;
+    if (obj.pasajMetin) mevcut.pasajMetin = obj.pasajMetin;
     mevcut.seviye = 0;
     mevcut.sonraki = bugunTarih(); // Available immediately for today's review!
     mevcut.dogruSay = 0;
   } else {
     bilemediklerim.push({
       kelime: key,
-      soru: obj.soru || ('"' + key + '" ne demek?'),
+      soru: hedefSoru,
       dogru: obj.dogru || '',
       secenekler: Array.isArray(obj.secenekler) ? obj.secenekler : [],
       aciklama: obj.aciklama || '',
       kaynak: obj.kaynak || 'Test',
+      pasajBaslik: obj.pasajBaslik || '',
+      pasajMetin: obj.pasajMetin || '',
       seviye: 0,
       sonraki: bugunTarih(), // Immediately reviewable!
       dogruSay: 0
@@ -976,13 +1138,95 @@ function tekrarBaslat() {
   tekrarSonraki();
 }
 
+function tekrarPasajBul(item) {
+  if (!item) return null;
+  if (item.pasajMetin) {
+    return {
+      baslik: item.pasajBaslik || ('📖 ' + (item.kaynak || 'İlgili Makale / Paragraf')),
+      metin: item.pasajMetin
+    };
+  }
+  var soruMetni = String(item.soru || '').trim();
+  var lvls = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  var kaynakStr = String(item.kaynak || '');
+  var hedefSeviye = (kaynakStr.match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || '';
+
+  if (soruMetni) {
+    var sinavlar = [];
+    if (window.YDS_SINAVLARI) {
+      lvls.forEach(function (lv) {
+        if (window.YDS_SINAVLARI[lv]) sinavlar.push({ lvl: lv, ex: window.YDS_SINAVLARI[lv] });
+      });
+    }
+    if (window.YDS_EKSTRA_SINAVLAR) {
+      lvls.forEach(function (lv) {
+        var arr = window.YDS_EKSTRA_SINAVLAR[lv];
+        if (Array.isArray(arr)) {
+          arr.forEach(function (ex) { if (ex) sinavlar.push({ lvl: lv, ex: ex }); });
+        }
+      });
+    }
+
+    var enIyi = null;
+    var enIyiPuan = -1;
+    for (var i = 0; i < sinavlar.length; i++) {
+      var lvl = sinavlar[i].lvl;
+      var ex = sinavlar[i].ex;
+      var qs = ex.questions || [];
+      for (var j = 0; j < qs.length; j++) {
+        var q = qs[j];
+        if (!q || q.soru !== soruMetni) continue;
+        if (!(q.usesPassage && ex.passage) && !(q.usesCloze && ex.clozePassage)) continue;
+
+        var puanMatch = 1;
+        if (hedefSeviye && lvl === hedefSeviye) puanMatch += 4;
+        var dogruSec = Array.isArray(q.sec) ? q.sec[q.dogru] : '';
+        if (item.dogru && dogruSec === item.dogru) puanMatch += 10;
+        if (Array.isArray(q.tekrar) && q.tekrar[0] && item.kelime && String(item.kelime).indexOf(q.tekrar[0]) !== -1) puanMatch += 5;
+
+        if (puanMatch > enIyiPuan) {
+          enIyiPuan = puanMatch;
+          enIyi = q.usesPassage
+            ? { baslik: '📖 ' + (ex.passageTitle || 'Okuma Parçası'), metin: ex.passage }
+            : { baslik: '🧩 ' + (ex.clozeTitle || 'Cloze Test Parçası'), metin: ex.clozePassage };
+        }
+      }
+    }
+    if (enIyi) return enIyi;
+  }
+
+  var hikayeler = window.HIKAYELER || [];
+  for (var h = 0; h < hikayeler.length; h++) {
+    var hk = hikayeler[h];
+    if (!hk) continue;
+    var eslesti = (soruMetni && Array.isArray(hk.sorular) && hk.sorular.some(function (s) { return s && s.soru === soruMetni; })) ||
+      (kaynakStr.indexOf('Hikaye') === 0 && (item.kelime || '').indexOf(hk.baslik) === 0);
+    if (eslesti && Array.isArray(hk.ing) && hk.ing.length) {
+      return { baslik: '📖 ' + hk.baslik + ' (' + hk.seviye + ')', metin: hk.ing.join('\n\n') };
+    }
+  }
+  return null;
+}
+
+function tekrarPasajDinle() {
+  var pasaj = tekrarPasajBul(tekrarSoru);
+  if (!pasaj || !pasaj.metin) return;
+  sesAcik = true;
+  sesButonlariniGuncelle();
+  sesliOku(String(pasaj.metin).replace(/\(\d+\)\s*_{2,}/g, 'blank'));
+}
+
 function tekrarSonraki() {
+  var pasajKutu = document.getElementById('tekrarPasajKutu');
+  var pasajBaslikEl = document.getElementById('tekrarPasajBaslik');
+  var pasajMetinEl = document.getElementById('tekrarPasajMetin');
   var soruEl = document.getElementById('tekrarSoru');
   var secEl = document.getElementById('tekrarSecenek');
   var sonucEl = document.getElementById('tekrarSonuc');
   sonucEl.innerText = '';
 
   if (tekrarIndex >= tekrarListesi.length) {
+    if (pasajKutu) pasajKutu.style.display = 'none';
     soruEl.innerText = 'Harika! Bugunku tekrar tamamlandi!';
     secEl.innerHTML = '';
     tekrarOzetGuncelle();
@@ -991,7 +1235,23 @@ function tekrarSonraki() {
 
   tekrarSoru = tekrarListesi[tekrarIndex];
   tekrarCevaplandi = false;
-  soruEl.innerText = 'Tekrar ' + (tekrarIndex + 1) + '/' + tekrarListesi.length + ' [' + (tekrarSoru.kaynak || 'Tekrar') + '] — ' + tekrarSoru.soru;
+
+  var pasaj = tekrarPasajBul(tekrarSoru);
+  if (pasajKutu && pasaj && pasaj.metin) {
+    pasajKutu.style.display = 'block';
+    if (pasajBaslikEl) pasajBaslikEl.innerText = pasaj.baslik;
+    if (pasajMetinEl) pasajMetinEl.innerText = pasaj.metin;
+  } else if (pasajKutu) {
+    pasajKutu.style.display = 'none';
+  }
+
+  var kaynakEtiket = tekrarSoru.kaynak || 'Tekrar';
+  var gosterilecekSoru = tekrarSoru.soru || ('"' + tekrarSoru.kelime + '" ne demek?');
+  soruEl.innerHTML =
+    '<span style="display:inline-block;background:var(--accent);color:#fff;padding:3px 9px;border-radius:8px;font-size:12px;margin-right:6px">Tekrar ' +
+    (tekrarIndex + 1) + '/' + tekrarListesi.length + ' · ' + escHtml(kaynakEtiket) + '</span>' +
+    (pasaj ? '<span style="display:inline-block;background:#f59e0b;color:#fff;padding:3px 9px;border-radius:8px;font-size:12px;margin-right:6px">📖 Yukarıdaki Makaleye Göre Cevapla</span>' : '') +
+    '<div style="margin-top:8px;font-size:15px;line-height:1.5">' + escHtml(gosterilecekSoru) + '</div>';
 
   var havuz = (tekrarSoru.secenekler || []).filter(Boolean);
   if (havuz.indexOf(tekrarSoru.dogru) === -1 && tekrarSoru.dogru) {
@@ -1027,7 +1287,9 @@ function tekrarCevap(idx) {
   });
 
   bilemediklerim = getBilemediklerim();
-  var idxList = bilemediklerim.findIndex(function (x) { return x.kelime === tekrarSoru.kelime; });
+  var idxList = bilemediklerim.findIndex(function (x) {
+    return x.kelime === tekrarSoru.kelime && (!tekrarSoru.soru || !x.soru || x.soru === tekrarSoru.soru);
+  });
   var sonucEl = document.getElementById('tekrarSonuc');
 
   if (idx === dogruIdx) {
@@ -1067,13 +1329,19 @@ function bilemediklerimiGoster() {
   }
   el.innerHTML = bilemediklerim.map(function (k, i) {
     var hazir = (k.sonraki || 0) <= bugunTarih();
-    return '<div class="word" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+    var pasajVar = Boolean(tekrarPasajBul(k));
+    var soruMetin = k.soru || ('"' + k.kelime + '" ne demek?');
+    return '<div class="word" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
       '<div data-speak="' + escHtml(k.kelime) + '" onclick="sesliOku(this.getAttribute(\'data-speak\'))" style="flex:1">' +
-      '<b>' + escHtml(k.kelime) + '</b> — ' + escHtml(k.dogru) +
-      '<br><small style="color:#666">Kaynak: ' + escHtml(k.kaynak || 'Test') + ' | ' +
-      (hazir ? '🔁 Bugun tekrara hazir' : '📅 Sonraki tekrar planlandi') +
-      ' (Dogru: ' + (k.dogruSay || 0) + '/2)</small></div>' +
-      '<button type="button" onclick="tekilTekrarSil(' + i + ')" style="background:#FF4757;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">Sil</button>' +
+      '<div><b>' + escHtml(k.kelime) + '</b>' +
+      (pasajVar ? ' <span style="display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700">📖 Makale Ekli</span>' : '') +
+      '</div>' +
+      '<div style="margin-top:4px;font-size:13px"><b>Soru:</b> ' + escHtml(soruMetin) + '</div>' +
+      '<div style="margin-top:2px;font-size:13px;color:#059669"><b>Doğru Cevap:</b> ' + escHtml(k.dogru) + '</div>' +
+      '<small style="color:#666;display:block;margin-top:4px">Kaynak: ' + escHtml(k.kaynak || 'Test') + ' | ' +
+      (hazir ? '🔁 Bugün tekrara hazır' : '📅 Sonraki tekrar planlandı') +
+      ' (Doğru: ' + (k.dogruSay || 0) + '/2)</small></div>' +
+      '<button type="button" onclick="tekilTekrarSil(' + i + ')" style="background:#FF4757;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;flex-shrink:0">Sil</button>' +
       '</div>';
   }).join('');
 }
@@ -1121,6 +1389,7 @@ function seriGuncelle() {
     document.getElementById('puan').innerText = puan;
     document.getElementById('puan2').innerText = puan;
     document.getElementById('rozet').innerText = 'Rozet: ' + (seri >= 30 ? 'Altin' : seri >= 7 ? 'Gumus' : seri >= 3 ? 'Bronz' : seri + ' gun');
+    if (typeof xpBarGuncelle === 'function') xpBarGuncelle();
   } catch (e) {}
 }
 
@@ -1169,8 +1438,9 @@ function goster(id) {
     return;
   }
   if (id === 'sayfa11' && !isAdmin) return;
+  if (id !== 'sayfa13' && typeof hizYarisiDurdur === 'function') hizYarisiDurdur();
 
-  ['sayfa1', 'sayfa2', 'sayfa3', 'sayfa4', 'sayfa5', 'sayfa6', 'sayfa7', 'sayfa8', 'sayfa9', 'sayfa10', 'sayfa11', 'sayfa12'].forEach(function (x) {
+  ['sayfa1', 'sayfa2', 'sayfa3', 'sayfa4', 'sayfa5', 'sayfa6', 'sayfa7', 'sayfa8', 'sayfa9', 'sayfa10', 'sayfa11', 'sayfa12', 'sayfa13'].forEach(function (x) {
     var el = document.getElementById(x);
     if (el) el.classList.remove('aktif');
     var b = document.getElementById('b-' + x);
@@ -1182,15 +1452,23 @@ function goster(id) {
   if (bb) bb.classList.add('on');
   ilerlemeyiKaydet(id);
 
+  if (id === 'sayfa1') {
+    if (typeof seviyeKartlariniGuncelle === 'function') seviyeKartlariniGuncelle();
+    if (typeof yolHaritasiGuncelle === 'function') yolHaritasiGuncelle();
+  }
   if (id === 'sayfa2') kelimeListele();
   if (id === 'sayfa3') {
     gramerGoster();
     duzensizFiilleriGoster();
   }
   if (id === 'sayfa4') emmaGecmisCiz();
-  if (id === 'sayfa5' && testListesi.length === 0) yeniKarisikTest();
+  if (id === 'sayfa5') {
+    if (testListesi.length === 0) testYukleMevcut();
+    else testSeciciCiz();
+  }
   if (id === 'sayfa6') {
     ydsListele();
+    ydsDenemeSeciciCiz();
     bilemediklerimiGoster();
     tekrarOzetGuncelle();
   }
@@ -1199,6 +1477,7 @@ function goster(id) {
   if (id === 'sayfa9') sertifikaGoster();
   if (id === 'sayfa10') hikayeleriGoster();
   if (id === 'sayfa11') davetListesiniGoster();
+  if (id === 'sayfa13' && typeof hizYarisiHazirla === 'function') hizYarisiHazirla();
 }
 
 // ---- Page 1 & 2: Level & Vocabulary ----
@@ -1210,6 +1489,8 @@ function seviyeSec(y) {
   document.getElementById('aciklama').innerText = y + ' secildi — Tum kelimeler, zamanlar, testler ve dikte bu seviyeye gore guncellendi.';
   document.getElementById('secimOnay').innerText = y + ' SECILDI!';
   document.getElementById('dikteSeviye').innerText = y;
+  var hizSev = document.getElementById('hizSeviyeLabel');
+  if (hizSev) hizSev.innerText = y;
   ydsSeviye = y;
   var ydsAd = document.getElementById('ydsSeviyeAd');
   if (ydsAd) ydsAd.innerText = y;
@@ -1221,6 +1502,13 @@ function seviyeSec(y) {
   testListesi = [];
   dikteListesi = [];
   telListesi = [];
+  if (document.getElementById('sayfa5') && document.getElementById('sayfa5').classList.contains('aktif')) {
+    testYukleMevcut();
+  } else {
+    testSeciciCiz();
+  }
+  ydsDenemeSeciciCiz();
+  if (typeof seviyeKartlariniGuncelle === 'function') seviyeKartlariniGuncelle();
 }
 
 function kelimeListele() {
@@ -1268,6 +1556,7 @@ function tekillestir(arr) {
 }
 
 var sozlukAiDebounceTimer = null;
+var sozlukAiSeq = 0;
 
 function sozlukteHizliAra() {
   var inp = document.getElementById('hizliSozlukInput');
@@ -1277,6 +1566,7 @@ function sozlukteHizliAra() {
     clearTimeout(sozlukAiDebounceTimer);
     sozlukAiDebounceTimer = null;
   }
+  sozlukAiSeq += 1;
 
   var rawVal = (inp.value || '').trim();
   var q = rawVal.toLowerCase();
@@ -1287,6 +1577,9 @@ function sozlukteHizliAra() {
   if (!liste.length) {
     box.innerHTML = '<p>Kelime bankası yükleniyor...</p>';
     return;
+  }
+  if (typeof gunlukGorevArtir === 'function' && rawVal.length >= 3) {
+    gunlukGorevArtir('kelime', 1);
   }
 
   var sonuclar = [];
@@ -1316,12 +1609,12 @@ function sozlukteHizliAra() {
   }
 
   if (!sonuclar.length) {
-    box.innerHTML = '<div class="word" style="background:#FFF9E6;border-color:#FFA502">' +
+    box.innerHTML = '<div id="yerelBulunamadiNotu" class="word" style="background:#FFF9E6;color:#0f172a;border-color:#FFA502">' +
       'Yerel listede bulunamadı: <b>' + escHtml(rawVal) + '</b><br>' +
-      '<button class="btn" type="button" style="background:#0f172a" onclick="sozlukteAiAra()">✨ AI ile Çevir ve Detaylı Açıkla</button>' +
+      '<button class="btn" type="button" style="background:#0f172a;margin-top:8px" onclick="sozlukteAiAra()">✨ AI ile Çevir ve Detaylı Açıkla</button>' +
       '</div>';
-    if (rawVal.length >= 3 && navigator.onLine) {
-      sozlukAiDebounceTimer = setTimeout(function () { sozlukteAiAra(rawVal); }, 650);
+    if (rawVal.length >= 2 && navigator.onLine !== false) {
+      sozlukAiDebounceTimer = setTimeout(function () { sozlukteAiAra(rawVal); }, 500);
     }
     return;
   }
@@ -1349,7 +1642,7 @@ function sozlukteHizliAra() {
       '</div></div>';
   }).join('');
 
-  if (aktifMod === 'eng-eng' && sonuclar[0] && !sonuclar[0].enDef && (sonuclar[0].en || '').toLowerCase() === q && navigator.onLine) {
+  if (aktifMod === 'eng-eng' && sonuclar[0] && !sonuclar[0].enDef && (sonuclar[0].en || '').toLowerCase() === q && navigator.onLine !== false) {
     sozlukAiDebounceTimer = setTimeout(function () { sozlukteAiAra(sonuclar[0].en); }, 450);
   }
 }
@@ -1358,17 +1651,24 @@ async function sozlukteAiAra(overrideQuery) {
   var inp = document.getElementById('hizliSozlukInput');
   var box = document.getElementById('hizliSozlukSonuc');
   if (!box) return;
+  if (sozlukAiDebounceTimer) {
+    clearTimeout(sozlukAiDebounceTimer);
+    sozlukAiDebounceTimer = null;
+  }
   var q = String(overrideQuery != null ? overrideQuery : (inp ? inp.value : '')).trim();
   if (!q) {
     box.innerHTML = '<p style="color:#b91c1c">Lütfen aranacak kelimeyi yazın.</p>';
     return;
   }
 
+  var seq = ++sozlukAiSeq;
   var aiCard = document.getElementById('aiSozlukKart');
   if (!aiCard) {
-    box.innerHTML = '<div id="aiSozlukKart" class="word" style="background:#FFF9E6;border-color:#6C5CE7">✨ AI sözlük hazırlanıyor...</div>' + box.innerHTML;
+    box.innerHTML = '<div id="aiSozlukKart" class="word" style="background:#FFF9E6;color:#0f172a;border:2px solid #6C5CE7">✨ AI sözlük hazırlanıyor (' + escHtml(aktifMod.toUpperCase()) + ')...</div>' + box.innerHTML;
   } else {
-    aiCard.innerHTML = '✨ AI sözlük hazırlanıyor...';
+    aiCard.style.background = '#FFF9E6';
+    aiCard.style.color = '#0f172a';
+    aiCard.innerHTML = '✨ AI sözlük hazırlanıyor (' + escHtml(aktifMod.toUpperCase()) + ')...';
   }
 
   try {
@@ -1378,24 +1678,39 @@ async function sozlukteAiAra(overrideQuery) {
       body: JSON.stringify({ query: q, mode: aktifMod })
     });
     var data = await resp.json();
+    if (seq !== sozlukAiSeq) return;
+
     aiCard = document.getElementById('aiSozlukKart') || box;
     if (!resp.ok) {
-      aiCard.innerHTML = '<span style="color:#b91c1c">⚠️ ' + escHtml(data.error || 'AI sözlük yanıt veremedi.') + '</span>';
+      aiCard.innerHTML = '<div style="color:#b91c1c">⚠️ ' + escHtml(data.error || 'AI sözlük yanıt veremedi.') + '</div>' +
+        '<button type="button" class="btn" style="background:#0f172a;margin-top:8px" data-retry="' + escHtml(q) + '" onclick="sozlukteAiAra(this.getAttribute(\'data-retry\'))">🔄 Tekrar Dene</button>';
       return;
     }
 
+    var notu = document.getElementById('yerelBulunamadiNotu');
+    if (notu) notu.remove();
+
+    aiCard.style.background = '#f8f7ff';
+    aiCard.style.color = '#0f172a';
+    aiCard.style.border = '2px solid #6C5CE7';
+    var baslikSatiri = aktifMod === 'tr-eng'
+      ? '<b style="font-size:18px;color:#166534">' + escHtml(data.tr || q) + '</b> → <b style="font-size:18px;color:#6C5CE7">' + escHtml(data.en) + '</b>'
+      : '<b style="font-size:18px;color:#6C5CE7">' + escHtml(data.en) + '</b>';
+
     aiCard.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-      '<div><b style="font-size:18px;color:#6C5CE7">' + escHtml(data.en) + '</b> <small style="color:#64748b">(' + escHtml(data.partOfSpeech || '') + ')</small></div>' +
+      '<div>' + baslikSatiri + ' <small style="color:#64748b">(' + escHtml(data.partOfSpeech || '') + ')</small></div>' +
       '<button type="button" data-speak="' + escHtml(data.en) + '" onclick="sesliOku(this.getAttribute(\'data-speak\'))" style="border:0;background:#6C5CE7;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer">🔊 Dinle</button>' +
       '</div>' +
       '<div style="margin-top:4px;color:#166534;font-weight:bold">🇹🇷 ' + escHtml(data.tr) + '</div>' +
       '<div style="margin-top:4px;color:#0f172a">📘 <b>ENG-ENG:</b> ' + escHtml(data.enDef) + '</div>' +
       (data.synonyms ? '<div style="margin-top:4px;font-size:13px"><span class="es">Eş Anlam:</span> ' + escHtml(data.synonyms) + ' | <span class="zit">Zıt Anlam:</span> ' + escHtml(data.antonyms || '-') + '</div>' : '') +
-      (data.exampleEn ? '<div style="margin-top:6px;background:#fff;padding:8px;border-radius:8px;font-size:13px"><i>"' + escHtml(data.exampleEn) + '"</i><br><small style="color:#475569">' + escHtml(data.exampleTr || '') + '</small></div>' : '');
+      (data.exampleEn ? '<div style="margin-top:6px;background:#fff;color:#0f172a;padding:8px;border-radius:8px;font-size:13px"><i>"' + escHtml(data.exampleEn) + '"</i><br><small style="color:#475569">' + escHtml(data.exampleTr || '') + '</small></div>' : '');
   } catch (err) {
+    if (seq !== sozlukAiSeq) return;
     var target = document.getElementById('aiSozlukKart') || box;
-    target.innerHTML = '<span style="color:#b91c1c">⚠️ AI sözlük servisine ulaşılamadı.</span>';
+    target.innerHTML = '<div style="color:#b91c1c">⚠️ AI sözlük servisine ulaşılamadı.</div>' +
+      '<button type="button" class="btn" style="background:#0f172a;margin-top:8px" data-retry="' + escHtml(q) + '" onclick="sozlukteAiAra(this.getAttribute(\'data-retry\'))">🔄 Tekrar Dene</button>';
   }
 }
 
@@ -1448,6 +1763,7 @@ function esZitBildim() {
   esZitBildimSay++;
   document.getElementById('esZitBildim').innerText = esZitBildimSay;
   puanEkle(10);
+  if (typeof gunlukGorevArtir === 'function') gunlukGorevArtir('kelime', 1);
   esZitSonraki();
 }
 
@@ -1903,6 +2219,7 @@ async function emmaGonder() {
   if (!txt) return;
   inp.value = '';
   emmaEkle('Sen', txt, '');
+  if (typeof gunlukGorevArtir === 'function') gunlukGorevArtir('pratik', 1);
   await emmaApiCagir(txt, false);
 }
 
@@ -2162,34 +2479,92 @@ function emmaMikrofon() {
   });
 }
 
-// ---- Page 5: Level-Based Practice Test (Shuffled Options + Locked Answers + Review Tracking) ----
-function yeniKarisikTest() {
-  var bank = (window.SEVIYE_TESTLERI[seviye] || window.SEVIYE_TESTLERI.A1).slice();
+// ---- Page 5: 10 Distinct Practice Tests per Level (A1-C2 = 600 Unique Questions) ----
+function testSetleriniAl(lvl) {
+  var setler = (window.SEVIYE_TEST_SETLERI && window.SEVIYE_TEST_SETLERI[lvl]) ||
+    (window.SEVIYE_TEST_SETLERI && window.SEVIYE_TEST_SETLERI.A1);
+  if (Array.isArray(setler) && setler.length > 0) return setler;
+  var fallback = (window.SEVIYE_TESTLERI && (window.SEVIYE_TESTLERI[lvl] || window.SEVIYE_TESTLERI.A1)) || [];
+  return fallback.length ? [fallback] : [[]];
+}
 
-  // Add 2 dynamic vocabulary questions from words.js (window.KELIMELER) if loaded
-  var kListe = window.KELIMELER || [];
-  if (kListe.length >= 20) {
-    for (var d = 0; d < 2; d++) {
-      var pick = kListe[Math.floor(Math.random() * kListe.length)];
-      var distractors = [];
-      while (distractors.length < 3) {
-        var cand = kListe[Math.floor(Math.random() * kListe.length)];
-        if (cand.tr && cand.tr !== pick.tr && distractors.indexOf(cand.tr) === -1) {
-          distractors.push(cand.tr);
-        }
-      }
-      bank.push([
-        '"' + pick.en + '" kelimesinin Turkce anlami hangisidir?',
-        [pick.tr].concat(distractors),
-        0,
-        pick.en + ' = ' + pick.tr,
-        pick.en,
-        pick.tr
-      ]);
-    }
+function testSeviyeDurumAl(lvl) {
+  var setSay = testSetleriniAl(lvl).length || 1;
+  if (!testDurum[lvl] || typeof testDurum[lvl] !== 'object') {
+    testDurum[lvl] = { aktif: 0, tamamlanan: [] };
   }
+  var d = testDurum[lvl];
+  if (typeof d.aktif !== 'number' || d.aktif < 0 || d.aktif >= setSay) d.aktif = 0;
+  if (!Array.isArray(d.tamamlanan)) d.tamamlanan = [];
+  return d;
+}
 
-  testListesi = karistir(bank).slice(0, 10).map(function (q) {
+function testDurumKaydet() {
+  try { localStorage.setItem('mrt_test_durum', JSON.stringify(testDurum)); } catch (e) {}
+}
+
+function siradakiTestIndexiniBul(lvl) {
+  var setSay = testSetleriniAl(lvl).length || 1;
+  var d = testSeviyeDurumAl(lvl);
+  for (var step = 1; step <= setSay; step++) {
+    var cand = (d.aktif + step) % setSay;
+    if (d.tamamlanan.indexOf(cand) === -1) return cand;
+  }
+  return (d.aktif + 1) % setSay;
+}
+
+function testSeciciCiz() {
+  var setler = testSetleriniAl(seviye);
+  var d = testSeviyeDurumAl(seviye);
+  var bilgiEl = document.getElementById('testSetBilgi');
+  if (bilgiEl) {
+    bilgiEl.innerText = seviye + ' • Test ' + (d.aktif + 1) + ' / ' + setler.length +
+      ' (Tamamlanan: ' + d.tamamlanan.length + '/' + setler.length + ')';
+  }
+  var kutu = document.getElementById('testSecici');
+  if (kutu) {
+    kutu.innerHTML = setler.map(function (_, i) {
+      var aktifMi = i === d.aktif;
+      var bittiMi = d.tamamlanan.indexOf(i) !== -1;
+      var stil = aktifMi
+        ? 'background:#6C5CE7;color:#fff;border:2px solid #4c1d95;'
+        : (bittiMi
+          ? 'background:#dcfce7;color:#166534;border:2px solid #00C9A7;'
+          : 'background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;');
+      return '<button type="button" onclick="testSec(' + i + ')" style="' + stil +
+        'padding:8px 4px;border-radius:10px;font-weight:bold;font-size:12px;cursor:pointer;margin:0">' +
+        (bittiMi ? '✅ ' : '') + 'Test ' + (i + 1) + '</button>';
+    }).join('');
+  }
+  var yeniBtn = document.getElementById('yeniTestBtn');
+  if (yeniBtn) {
+    var sonrakiNo = siradakiTestIndexiniBul(seviye) + 1;
+    yeniBtn.innerText = 'Sonraki Farkli Testi Ac (Test ' + sonrakiNo + ')';
+  }
+}
+
+function testSec(no) {
+  yeniKarisikTest(no);
+}
+
+function testYukleMevcut() {
+  var d = testSeviyeDurumAl(seviye);
+  yeniKarisikTest(d.aktif);
+}
+
+function yeniKarisikTest(secilenIdx) {
+  var setler = testSetleriniAl(seviye);
+  var d = testSeviyeDurumAl(seviye);
+  var hedefIdx = (typeof secilenIdx === 'number' && secilenIdx >= 0 && secilenIdx < setler.length)
+    ? secilenIdx
+    : siradakiTestIndexiniBul(seviye);
+
+  d.aktif = hedefIdx;
+  testDurumKaydet();
+  testSeciciCiz();
+
+  var seciliSet = (setler[hedefIdx] || []).slice();
+  testListesi = karistir(seciliSet).map(function (q) {
     var paket = hazirlaSecenekler(q[1], q[2]);
     return {
       soru: q[0],
@@ -2214,9 +2589,17 @@ function sonrakiSoru() {
   var sonucEl = document.getElementById('sonuc');
   sonucEl.innerText = '';
 
+  var setSay = testSetleriniAl(seviye).length || 1;
+  var d = testSeviyeDurumAl(seviye);
+
   if (testIndex >= testListesi.length) {
-    var not = Math.min(100, Math.round((dogru / testListesi.length) * 100));
-    soruEl.innerText = 'Test bitti! Dogrun: ' + dogru + '/' + testListesi.length + ' (Puan: ' + not + '/100)';
+    var not = testListesi.length ? Math.min(100, Math.round((dogru / testListesi.length) * 100)) : 0;
+    if (d.tamamlanan.indexOf(d.aktif) === -1) {
+      d.tamamlanan.push(d.aktif);
+      testDurumKaydet();
+    }
+    testSeciciCiz();
+    soruEl.innerText = 'Test ' + (d.aktif + 1) + '/' + setSay + ' bitti! Dogrun: ' + dogru + '/' + testListesi.length + ' (Puan: ' + not + '/100)';
     secEl.innerHTML = '';
     return;
   }
@@ -2224,7 +2607,7 @@ function sonrakiSoru() {
   mevcutSoru = testListesi[testIndex];
   testCevaplandi = false;
   document.getElementById('soruNo').innerText = (testIndex + 1) + '/' + testListesi.length;
-  soruEl.innerText = '[' + seviye + '] ' + mevcutSoru.soru;
+  soruEl.innerText = '[' + seviye + ' • Test ' + (d.aktif + 1) + '] ' + mevcutSoru.soru;
   secEl.innerHTML = mevcutSoru.sec.map(function (o, i) {
     return '<button class="btn" type="button" onclick="cevapKontrol(' + i + ')">' + HARFLER[i] + ') ' + escHtml(o) + '</button>';
   }).join('');
@@ -2262,13 +2645,95 @@ function cevapKontrol(a) {
       kaynak: '5-Test (' + seviye + ')'
     });
   }
+  if (typeof gunlukGorevArtir === 'function') gunlukGorevArtir('soru', 1);
+  if (typeof seviyeKartlariniGuncelle === 'function') seviyeKartlariniGuncelle();
 }
 
-// ---- Page 6: Real YDS Exam (Passage + Reference Questions + Grammar + Vocab + Locked Scoring max 100) ----
+// ---- Page 6: Real YDS Exam (5 Offline Exams per Level + AI Generator + Review Tracking) ----
+function ydsSetleriniAl(lvl) {
+  var base = window.YDS_SINAVLARI && (window.YDS_SINAVLARI[lvl] || window.YDS_SINAVLARI.B2);
+  var extras = (window.YDS_EKSTRA_SINAVLAR && window.YDS_EKSTRA_SINAVLAR[lvl]) || [];
+  var list = [];
+  if (base) list.push(base);
+  if (Array.isArray(extras)) {
+    extras.forEach(function (ex) {
+      if (ex && Array.isArray(ex.questions) && ex.questions.length) list.push(ex);
+    });
+  }
+  return list;
+}
+
+function ydsSeviyeDurumAl(lvl) {
+  var setSay = ydsSetleriniAl(lvl).length || 1;
+  if (!ydsDurum[lvl] || typeof ydsDurum[lvl] !== 'object') {
+    ydsDurum[lvl] = { aktif: 0, tamamlanan: [], skorlar: {} };
+  }
+  var d = ydsDurum[lvl];
+  if (typeof d.aktif !== 'number' || d.aktif < 0 || d.aktif >= setSay) d.aktif = 0;
+  if (!Array.isArray(d.tamamlanan)) d.tamamlanan = [];
+  if (!d.skorlar || typeof d.skorlar !== 'object') d.skorlar = {};
+  return d;
+}
+
+function ydsDurumKaydet() {
+  try { localStorage.setItem('mrt_yds_durum', JSON.stringify(ydsDurum)); } catch (e) {}
+}
+
+function siradakiYdsIndexiniBul(lvl) {
+  var setSay = ydsSetleriniAl(lvl).length || 1;
+  var d = ydsSeviyeDurumAl(lvl);
+  for (var step = 1; step <= setSay; step++) {
+    var cand = (d.aktif + step) % setSay;
+    if (d.tamamlanan.indexOf(cand) === -1) return cand;
+  }
+  return (d.aktif + 1) % setSay;
+}
+
+function ydsDenemeSeciciCiz() {
+  var setler = ydsSetleriniAl(ydsSeviye);
+  if (!setler.length) return;
+  var d = ydsSeviyeDurumAl(ydsSeviye);
+  var bilgiEl = document.getElementById('ydsDenemeBilgi');
+  if (bilgiEl) {
+    bilgiEl.innerText = ydsSeviye + ' • Deneme ' + (d.aktif + 1) + ' / ' + setler.length +
+      ' (Tamamlanan: ' + d.tamamlanan.length + '/' + setler.length + ')';
+  }
+  var kutu = document.getElementById('ydsDenemeSecici');
+  if (kutu) {
+    kutu.innerHTML = setler.map(function (_, i) {
+      var aktifMi = !ydsAktifAiMod && i === d.aktif;
+      var bittiMi = d.tamamlanan.indexOf(i) !== -1;
+      var skor = typeof d.skorlar[i] === 'number' ? ' (' + d.skorlar[i] + ')' : '';
+      var stil = aktifMi
+        ? 'background:#6C5CE7;color:#fff;border:2px solid #4c1d95;'
+        : (bittiMi
+          ? 'background:#dcfce7;color:#166534;border:2px solid #00C9A7;'
+          : 'background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;');
+      return '<button type="button" onclick="ydsDenemeSec(' + i + ')" style="' + stil +
+        'padding:8px 4px;border-radius:10px;font-weight:bold;font-size:12px;cursor:pointer;margin:0">' +
+        (bittiMi ? '✅ ' : '') + 'Deneme ' + (i + 1) + skor + '</button>';
+    }).join('');
+  }
+  var btn = document.getElementById('ydsYeniTestBtn');
+  if (btn) {
+    var mevcutAnahtar = ydsSeviye + ':' + d.aktif;
+    var mevcutBasladiVeyaBitti = ydsSonYuklenenAnahtar === mevcutAnahtar || d.tamamlanan.indexOf(d.aktif) !== -1;
+    var hedef = mevcutBasladiVeyaBitti ? siradakiYdsIndexiniBul(ydsSeviye) : d.aktif;
+    btn.innerText = mevcutBasladiVeyaBitti
+      ? 'Sonraki Farklı YDS Denemesini Başlat (Deneme ' + (hedef + 1) + ')'
+      : 'YDS Sınavını Başlat (25 Soru — Deneme ' + (hedef + 1) + ')';
+  }
+}
+
+function ydsDenemeSec(no) {
+  ydsYeniTest(no);
+}
+
 function ydsSeviyeSec(s) {
   ydsSeviye = s;
   document.getElementById('ydsSeviyeAd').innerText = s;
   ydsListele();
+  ydsDenemeSeciciCiz();
 }
 
 function ydsListele() {
@@ -2367,19 +2832,39 @@ function ydsSinavHazirla(sinavObj) {
   var ilKutu = document.getElementById('ydsIlerlemeKutu');
   if (ilKutu) ilKutu.style.display = 'block';
 
-  document.getElementById('ydsDurum').innerText = ydsSeviye + ' YDS Deneme Sınavı (' + ydsListesi.length + ' Soru — Geçme Notu: 70/100)';
+  var baslikEtiketi = ydsAktifAiMod
+    ? ydsSeviye + ' AI YDS Deneme Sınavı'
+    : ydsSeviye + ' YDS Deneme ' + (ydsSeviyeDurumAl(ydsSeviye).aktif + 1) + '/' + ydsSetleriniAl(ydsSeviye).length;
+  document.getElementById('ydsDurum').innerText = baslikEtiketi + ' (' + ydsListesi.length + ' Soru — Geçme Notu: 70/100)';
   if (ydsZamanliMod) ydsSayacBaslat();
   else ydsSayacDurdur();
   ydsSonraki();
 }
 
-function ydsYeniTest() {
-  var secilen = (window.YDS_SINAVLARI && (window.YDS_SINAVLARI[ydsSeviye] || window.YDS_SINAVLARI.B2));
-  if (!secilen) return;
-  ydsSinavHazirla(secilen);
+function ydsYeniTest(secilenIdx) {
+  var setler = ydsSetleriniAl(ydsSeviye);
+  if (!setler.length) return;
+  var d = ydsSeviyeDurumAl(ydsSeviye);
+  var hedefIdx;
+  if (typeof secilenIdx === 'number' && secilenIdx >= 0 && secilenIdx < setler.length) {
+    hedefIdx = secilenIdx;
+  } else {
+    var mevcutAnahtar = ydsSeviye + ':' + d.aktif;
+    var mevcutBasladiVeyaBitti = ydsSonYuklenenAnahtar === mevcutAnahtar || d.tamamlanan.indexOf(d.aktif) !== -1;
+    hedefIdx = mevcutBasladiVeyaBitti ? siradakiYdsIndexiniBul(ydsSeviye) : d.aktif;
+  }
+
+  ydsAktifAiMod = false;
+  d.aktif = hedefIdx;
+  ydsSonYuklenenAnahtar = ydsSeviye + ':' + hedefIdx;
+  ydsDurumKaydet();
+  ydsDenemeSeciciCiz();
+  ydsSinavHazirla(setler[hedefIdx]);
 }
 
 async function ydsAiYeniTest() {
+  ydsAktifAiMod = true;
+  ydsDenemeSeciciCiz();
   var durumEl = document.getElementById('ydsDurum');
   if (durumEl) durumEl.innerText = '✨ AI ile yeni 25 soruluk ' + ydsSeviye + ' YDS sınavı (Paragraf + Refer to + Cloze Test + Paragraf Tamamlama + Anlam Bozan) hazırlanıyor...';
 
@@ -2437,6 +2922,15 @@ function ydsSonraki() {
 
     var not = Math.min(100, Math.round((ydsDogru / toplam) * 100));
     var g = not >= 70;
+    if (!ydsAktifAiMod) {
+      var ydDurum = ydsSeviyeDurumAl(ydsSeviye);
+      if (ydDurum.tamamlanan.indexOf(ydDurum.aktif) === -1) ydDurum.tamamlanan.push(ydDurum.aktif);
+      if (typeof ydDurum.skorlar[ydDurum.aktif] !== 'number' || not > ydDurum.skorlar[ydDurum.aktif]) {
+        ydDurum.skorlar[ydDurum.aktif] = not;
+      }
+      ydsDurumKaydet();
+      ydsDenemeSeciciCiz();
+    }
     soruEl.innerText = 'YDS SINAVI BİTTİ! Doğrun: ' + ydsDogru + '/' + toplam + ' — Puanın: ' + not + '/100';
     secEl.innerHTML = '';
     sonucEl.style.color = g ? '#166534' : '#b91c1c';
@@ -2475,7 +2969,9 @@ function ydsSonraki() {
         localStorage.setItem('mrt_sertifikalar', JSON.stringify(ss));
       } catch (e) {}
       sertifikaGoster();
+      if (typeof kutlamaKonfeti === 'function') kutlamaKonfeti();
     }
+    if (typeof seviyeKartlariniGuncelle === 'function') seviyeKartlariniGuncelle();
     bilemediklerimiGoster();
     tekrarOzetGuncelle();
     return;
@@ -2542,15 +3038,32 @@ function ydsCevap(a) {
     sonucEl.style.color = '#b91c1c';
     sonucEl.innerText = '❌ Yanlış. Doğru cevap: ' + HARFLER[ydsSoru.dogruIdx] + ') ' + ydsSoru.dogruTxt +
       (ydsSoru.aciklama ? ' — Açıklama: ' + ydsSoru.aciklama : '');
+    var pasajBaslik = '';
+    var pasajMetin = '';
+    if (ydsSoru.usesPassage && ydsPasaj && ydsPasaj.text) {
+      pasajBaslik = '📖 ' + (ydsPasaj.title || 'Okuma Parçası');
+      pasajMetin = ydsPasaj.text;
+    } else if (ydsSoru.usesCloze && ydsCloze && ydsCloze.text) {
+      pasajBaslik = '🧩 ' + (ydsCloze.title || 'Cloze Test Parçası');
+      pasajMetin = ydsCloze.text;
+    }
+    var tekrarEtiket = (ydsSoru.tekrar && ydsSoru.tekrar[0]) ? ydsSoru.tekrar[0] : (ydsSoru.konu || 'YDS');
+    var ydsKey = pasajBaslik
+      ? ((ydsSoru.usesPassage && ydsPasaj && ydsPasaj.title ? ydsPasaj.title : (ydsCloze && ydsCloze.title) || 'YDS Parça') + ' • ' + tekrarEtiket)
+      : (tekrarEtiket || ydsSoru.soru.slice(0, 35));
+
     bilemediklerimeEkle({
-      kelime: ydsSoru.tekrar[0] || ydsSoru.soru.slice(0, 30),
+      kelime: ydsKey,
       soru: ydsSoru.soru,
       dogru: ydsSoru.dogruTxt,
       secenekler: ydsSoru.sec,
       aciklama: ydsSoru.aciklama,
-      kaynak: 'YDS ' + ydsSeviye + ' (' + ydsSoru.konu + ')'
+      kaynak: 'YDS ' + ydsSeviye + ' (' + ydsSoru.konu + ')',
+      pasajBaslik: pasajBaslik,
+      pasajMetin: pasajMetin
     });
   }
+  if (typeof gunlukGorevArtir === 'function') gunlukGorevArtir('soru', 1);
 }
 
 // ---- Page 7: Dictation (Fixed Voice + Enter Guard + Hints + Word Bank Option) ----
@@ -2630,6 +3143,7 @@ function dikteKontrol() {
       kaynak: 'Dikte (' + seviye + ')'
     });
   }
+  if (typeof gunlukGorevArtir === 'function') gunlukGorevArtir('pratik', 1);
 
   dikteIndex++;
   inp.value = '';
@@ -2753,6 +3267,7 @@ function telKonus() {
         kaynak: 'Telaffuz'
       });
     }
+    if (typeof gunlukGorevArtir === 'function') gunlukGorevArtir('pratik', 1);
   });
 }
 
@@ -2912,7 +3427,9 @@ function hikayeCevap(hIdx, qIdx, sIdx) {
       dogru: st.secenekler[st.dogruIdx],
       secenekler: st.secenekler,
       aciklama: sr.aciklama,
-      kaynak: 'Hikaye (' + hk.seviye + ')'
+      kaynak: 'Hikaye (' + hk.seviye + ')',
+      pasajBaslik: '📖 ' + hk.baslik + ' (' + hk.seviye + ')',
+      pasajMetin: Array.isArray(hk.ing) ? hk.ing.join('\n\n') : String(hk.ing || '')
     });
   }
 
@@ -2944,7 +3461,13 @@ var YEDEK_ANAHTARLAR = [
   'mrt_hikaye_tamam',
   'mrt_emma_hafiza',
   'mrt_emma_gecmis',
-  'mrt_kaldigim_yer'
+  'mrt_test_durum',
+  'mrt_yds_durum',
+  'mrt_kaldigim_yer',
+  'mrt_tema',
+  'mrt_gunluk_gorev',
+  'mrt_hiz_rekor',
+  'mrt_deyim_ogrenilen'
 ];
 
 function ilerlemeYedekle() {
@@ -3125,13 +3648,65 @@ async function oturumuGeriYukle() {
 
   // If URL carries an explicit invite or recovery parameter, open login modal appropriately
   if (urlDavet || urlKurtar) {
+    document.documentElement.classList.remove('oturum-hazir');
     if (ekran) ekran.style.display = 'flex';
     await yoneticiDurumYukle();
     if (urlKurtar) yoneticiKurtarAc();
     return;
   }
 
+  var kayitliOturum = '';
+  var kayitliDavetKod = '';
+  try {
+    kayitliOturum = sessionStorage.getItem('mrt_oturum') || '';
+    kayitliDavetKod = sessionStorage.getItem('mrt_davet_kod') || '';
+  } catch (e) {}
+
+  // 0) Fast synchronous UI restore for invited student returning from sozluk.html
+  if (kayitliOturum === 'ogrenci' && kayitliDavetKod) {
+    isAdmin = false;
+    adminToken = '';
+    girisYapildi = true;
+    davetiyeButonSil();
+    if (ekran) ekran.style.display = 'none';
+    document.documentElement.classList.remove('oturum-hazir');
+    var dkOgr = document.getElementById('devamKutusu');
+    if (dkOgr) dkOgr.style.display = 'none';
+    var sonSayfa = 'sayfa1';
+    try {
+      var v = JSON.parse(localStorage.getItem('mrt_kaldigim_yer') || 'null');
+      if (v && v.sayfa && v.sayfa !== 'sayfa11' && document.getElementById(v.sayfa)) {
+        sonSayfa = v.sayfa;
+      }
+    } catch (e) {}
+    goster(sonSayfa);
+
+    // Background validation against server (revokes only if code was deleted/invalidated)
+    try {
+      var kResp = await fetch('/api/davet-dogrula', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kod: kayitliDavetKod, cihazId: getCihazId(), silentCheck: true })
+      });
+      if (kResp.status === 400 || kResp.status === 401 || kResp.status === 403) {
+        girisYapildi = false;
+        try {
+          sessionStorage.removeItem('mrt_oturum');
+          sessionStorage.removeItem('mrt_davet_kod');
+        } catch (e) {}
+        if (ekran) ekran.style.display = 'flex';
+        var davetHataEl = document.getElementById('davetHata');
+        if (davetHataEl) davetHataEl.innerText = 'Davetiye kodunuz artik gecerli degil veya silinmis.';
+        yoneticiDurumYukle();
+      }
+    } catch (e) {}
+    return;
+  }
+
   // 1) Check verified HttpOnly admin session cookie (preserves admin login when returning from sozluk.html)
+  if (kayitliOturum === 'admin') {
+    if (ekran) ekran.style.display = 'none';
+  }
   try {
     var resp = await fetch('/api/yonetici-oturum');
     if (resp.ok) {
@@ -3139,7 +3714,9 @@ async function oturumuGeriYukle() {
       if (data && data.isAdmin) {
         isAdmin = true;
         girisYapildi = true;
+        try { sessionStorage.setItem('mrt_oturum', 'admin'); } catch (e) {}
         if (ekran) ekran.style.display = 'none';
+        document.documentElement.classList.remove('oturum-hazir');
         var dkAdmin = document.getElementById('devamKutusu');
         if (dkAdmin) dkAdmin.style.display = 'none';
         var s11 = document.getElementById('sayfa11');
@@ -3156,42 +3733,587 @@ async function oturumuGeriYukle() {
     }
   } catch (e) {}
 
-  // 2) Check active student/guest tab session (preserves return from sozluk.html without password prompt)
-  var ogrenciAktif = false;
-  try {
-    ogrenciAktif = sessionStorage.getItem('mrt_oturum') === 'ogrenci';
-  } catch (e) {}
-
-  if (ogrenciAktif) {
-    isAdmin = false;
-    adminToken = '';
-    girisYapildi = true;
-    davetiyeButonSil();
-    if (ekran) ekran.style.display = 'none';
-    var dkOgr = document.getElementById('devamKutusu');
-    if (dkOgr) dkOgr.style.display = 'none';
-    var sonSayfa = 'sayfa1';
-    try {
-      var v = JSON.parse(localStorage.getItem('mrt_kaldigim_yer') || 'null');
-      if (v && v.sayfa && v.sayfa !== 'sayfa11' && document.getElementById(v.sayfa)) {
-        sonSayfa = v.sayfa;
-      }
-    } catch (e) {}
-    goster(sonSayfa);
-    return;
+  if (kayitliOturum) {
+    try { sessionStorage.removeItem('mrt_oturum'); } catch (e) {}
   }
+  document.documentElement.classList.remove('oturum-hazir');
 
-  // 3) Fresh session — show login screen
+  // 2) Fresh session — show login screen
   if (ekran) ekran.style.display = 'flex';
   yoneticiDurumYukle();
 }
 
+// ---- Theme Switcher (Modern / Dark / Classic) ----
+function temaSec(tema) {
+  var gecerli = ['modern', 'dark', 'classic'].indexOf(tema) !== -1 ? tema : 'modern';
+  document.body.classList.remove('theme-modern', 'theme-dark', 'theme-classic');
+  document.body.classList.add('theme-' + gecerli);
+  try { localStorage.setItem('mrt_tema', gecerli); } catch (e) {}
+  ['modern', 'dark', 'classic'].forEach(function (t) {
+    var b = document.getElementById('temaBtn-' + t);
+    if (b) {
+      if (t === gecerli) b.classList.add('aktif');
+      else b.classList.remove('aktif');
+    }
+  });
+}
+
+function temaBaslat() {
+  var kayitli = 'modern';
+  try {
+    kayitli = localStorage.getItem('mrt_tema') || 'modern';
+  } catch (e) {}
+  temaSec(kayitli);
+}
+
+// ---- Confetti Celebration ----
+function kutlamaKonfeti() {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var katman = document.getElementById('konfetiKatman');
+    if (!katman) return;
+    var renkler = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#fde047'];
+    for (var i = 0; i < 36; i++) {
+      var p = document.createElement('div');
+      p.className = 'konfeti-parca';
+      p.style.left = Math.round(Math.random() * 98) + 'vw';
+      p.style.background = renkler[i % renkler.length];
+      p.style.animationDelay = (Math.random() * 0.45).toFixed(2) + 's';
+      p.style.animationDuration = (1.8 + Math.random() * 0.9).toFixed(2) + 's';
+      katman.appendChild(p);
+      (function (el) {
+        setTimeout(function () { if (el.parentNode) el.remove(); }, 2800);
+      })(p);
+    }
+  } catch (e) {}
+}
+
+// ---- XP Rank Bar ----
+function xpBarGuncelle() {
+  var rutbeEl = document.getElementById('rutbeAd');
+  var nextEl = document.getElementById('xpSonraki');
+  var barEl = document.getElementById('xpDolgu');
+  if (!rutbeEl || !nextEl || !barEl) return;
+
+  var basamaklar = [
+    { min: 0, max: 100, ad: '🌱 Acemi' },
+    { min: 100, max: 300, ad: '⚡ Çırak' },
+    { min: 300, max: 700, ad: '🧭 Kaşif' },
+    { min: 700, max: 1500, ad: '🎯 YDS Avcısı' },
+    { min: 1500, max: 3000, ad: '👑 İngilizce Ustası' }
+  ];
+  var aktif = basamaklar[basamaklar.length - 1];
+  for (var i = 0; i < basamaklar.length; i++) {
+    if (puan < basamaklar[i].max) {
+      aktif = basamaklar[i];
+      break;
+    }
+  }
+  rutbeEl.innerText = aktif.ad;
+  if (puan >= 3000) {
+    nextEl.innerText = puan + ' XP (Zirve)';
+    barEl.style.width = '100%';
+  } else {
+    var oran = Math.max(6, Math.min(100, Math.round(((puan - aktif.min) / (aktif.max - aktif.min)) * 100)));
+    nextEl.innerText = puan + ' / ' + aktif.max + ' XP';
+    barEl.style.width = oran + '%';
+  }
+}
+
+// ---- Level Cards Progress ----
+function seviyeKartlariniGuncelle() {
+  var renkler = { A1: '#059669', A2: '#0284c7', B1: '#7c3aed', B2: '#d97706', C1: '#e11d48', C2: '#4f46e5' };
+  ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].forEach(function (lvl) {
+    var kart = document.getElementById('sevKart-' + lvl);
+    var etiket = document.getElementById('sevEtiket-' + lvl);
+    var bilgi = document.getElementById('sevBilgi-' + lvl);
+    var bar = document.getElementById('sevBar-' + lvl);
+    var tTam = (testDurum[lvl] && Array.isArray(testDurum[lvl].tamamlanan)) ? testDurum[lvl].tamamlanan.length : 0;
+    var yTam = (ydsDurum[lvl] && Array.isArray(ydsDurum[lvl].tamamlanan)) ? ydsDurum[lvl].tamamlanan.length : 0;
+    var yuzde = Math.min(100, Math.round(((tTam + yTam) / 15) * 100));
+
+    if (kart) {
+      if (lvl === seviye) {
+        kart.classList.add('secili');
+        kart.style.borderColor = renkler[lvl] || '#5b4ce6';
+        kart.style.boxShadow = '0 0 0 3px ' + (renkler[lvl] || '#5b4ce6') + '26, 0 10px 22px rgba(15,23,42,.08)';
+      } else {
+        kart.classList.remove('secili');
+        kart.style.borderColor = '';
+        kart.style.boxShadow = '';
+      }
+    }
+    if (etiket) etiket.innerText = lvl === seviye ? '⭐ Senin Seviyen' : ('%' + yuzde);
+    if (bilgi) {
+      bilgi.innerText = tTam + '/10 Test · ' + yTam + '/5 YDS';
+    }
+    if (bar) {
+      bar.style.width = yuzde + '%';
+    }
+  });
+}
+
+// ---- Daily Idiom (Entrance Showcase + Page 1) ----
+var aktifDeyimIdx = 0;
+
+function deyimListesiAl() {
+  return (Array.isArray(window.GUNUN_DEYIMLERI) && window.GUNUN_DEYIMLERI.length)
+    ? window.GUNUN_DEYIMLERI
+    : [{ deyim: 'Break the ice', tr: 'Buzları eritmek', aciklama: 'Ortamı yumuşatmak.', seviye: 'B1', ornekEn: 'A joke helped break the ice.', ornekTr: 'Bir şaka buzları eritti.' }];
+}
+
+function gununDeyimiBaslangicIdx() {
+  var list = deyimListesiAl();
+  var now = new Date();
+  var gunNo = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+  return gunNo % list.length;
+}
+
+function vitrinDeyimGoster() {
+  var list = deyimListesiAl();
+  var d = list[gununDeyimiBaslangicIdx()];
+  var sevEl = document.getElementById('vitrinDeyimSeviye');
+  var enEl = document.getElementById('vitrinDeyimEn');
+  var orEl = document.getElementById('vitrinDeyimOrnek');
+  var trEl = document.getElementById('vitrinDeyimTr');
+  if (sevEl) sevEl.innerText = d.seviye || 'B1';
+  if (enEl) enEl.innerText = d.deyim;
+  if (orEl) orEl.innerText = '"' + d.ornekEn + '"';
+  if (trEl) trEl.innerText = d.tr + ' — ' + d.ornekTr;
+}
+
+function vitrinDeyimDinle() {
+  var list = deyimListesiAl();
+  var d = list[gununDeyimiBaslangicIdx()];
+  browserSpeechSpeak(d.deyim + '. ' + d.ornekEn, false);
+}
+
+function vitrinDeyimCevir() {
+  var trEl = document.getElementById('vitrinDeyimTr');
+  if (!trEl) return;
+  trEl.style.display = trEl.style.display === 'none' ? 'block' : 'none';
+}
+
+function gununDeyimiGoster() {
+  var list = deyimListesiAl();
+  var d = list[aktifDeyimIdx % list.length];
+  var sevEl = document.getElementById('deyimSeviye');
+  var basEl = document.getElementById('deyimBaslik');
+  var anlEl = document.getElementById('deyimAnlam');
+  var acEl = document.getElementById('deyimAciklama');
+  var orEl = document.getElementById('deyimOrnek');
+  var btnEl = document.getElementById('deyimOgrendimBtn');
+  if (sevEl) sevEl.innerText = (d.seviye || 'B1') + ' (' + ((aktifDeyimIdx % list.length) + 1) + '/' + list.length + ')';
+  if (basEl) basEl.innerText = d.deyim;
+  if (anlEl) anlEl.innerText = d.tr;
+  if (acEl) acEl.innerText = d.aciklama || '';
+  if (orEl) orEl.innerHTML = '<i>"' + escHtml(d.ornekEn) + '"</i><br><span style="color:var(--muted)">' + escHtml(d.ornekTr) + '</span>';
+
+  if (btnEl) {
+    var ogrenilen = [];
+    try { ogrenilen = JSON.parse(localStorage.getItem('mrt_deyim_ogrenilen') || '[]'); } catch (e) {}
+    var bitti = Array.isArray(ogrenilen) && ogrenilen.indexOf(d.deyim) !== -1;
+    btnEl.disabled = bitti;
+    btnEl.innerText = bitti ? '✅ Öğrenildi' : '✅ Öğrendim (+10 XP)';
+  }
+}
+
+function gununDeyimiDinle() {
+  var list = deyimListesiAl();
+  var d = list[aktifDeyimIdx % list.length];
+  sesAcik = true;
+  sesButonlariniGuncelle();
+  sesliOku(d.deyim + '. ' + d.ornekEn);
+}
+
+function gununDeyimiOgrendim() {
+  var list = deyimListesiAl();
+  var d = list[aktifDeyimIdx % list.length];
+  var ogrenilen = [];
+  try { ogrenilen = JSON.parse(localStorage.getItem('mrt_deyim_ogrenilen') || '[]'); } catch (e) {}
+  if (!Array.isArray(ogrenilen)) ogrenilen = [];
+  if (ogrenilen.indexOf(d.deyim) === -1) {
+    ogrenilen.push(d.deyim);
+    try { localStorage.setItem('mrt_deyim_ogrenilen', JSON.stringify(ogrenilen)); } catch (e) {}
+    puanEkle(10);
+  }
+  gunlukGorevArtir('pratik', 1);
+  gununDeyimiGoster();
+}
+
+function sonrakiDeyim() {
+  var list = deyimListesiAl();
+  aktifDeyimIdx = (aktifDeyimIdx + 1) % list.length;
+  gununDeyimiGoster();
+}
+
+// ---- Daily 3 Mini Missions ----
+function gunlukGorevYukle() {
+  var bugun = new Date().toISOString().slice(0, 10);
+  var varsayilan = { tarih: bugun, kelime: 0, soru: 0, pratik: 0, bonusVerildi: false };
+  try {
+    var kayit = JSON.parse(localStorage.getItem('mrt_gunluk_gorev') || 'null');
+    if (kayit && kayit.tarih === bugun) {
+      return Object.assign(varsayilan, kayit);
+    }
+  } catch (e) {}
+  return varsayilan;
+}
+
+function gunlukGorevKaydet(g) {
+  try { localStorage.setItem('mrt_gunluk_gorev', JSON.stringify(g)); } catch (e) {}
+}
+
+function gunlukGorevArtir(tur, miktar) {
+  var g = gunlukGorevYukle();
+  var oncekiTam = (g.kelime >= 3 ? 1 : 0) + (g.soru >= 5 ? 1 : 0) + (g.pratik >= 1 ? 1 : 0);
+  g[tur] = (Number(g[tur]) || 0) + (miktar || 1);
+  var yeniTam = (g.kelime >= 3 ? 1 : 0) + (g.soru >= 5 ? 1 : 0) + (g.pratik >= 1 ? 1 : 0);
+
+  if (yeniTam === 3 && !g.bonusVerildi) {
+    g.bonusVerildi = true;
+    gunlukGorevKaydet(g);
+    puanEkle(50);
+    kutlamaKonfeti();
+  } else {
+    gunlukGorevKaydet(g);
+    if (yeniTam > oncekiTam) kutlamaKonfeti();
+  }
+  gunlukGorevCiz();
+}
+
+function gunlukGorevCiz() {
+  var g = gunlukGorevYukle();
+  var kalemler = [
+    { ad: '📚 Kelime Isınması (Sözlük, Kart veya Hız Yarışı)', mevcut: Math.min(3, g.kelime || 0), hedef: 3 },
+    { ad: '📝 Soru Pratiği (5-Test veya 6-YDS)', mevcut: Math.min(5, g.soru || 0), hedef: 5 },
+    { ad: '🗣️ Aktif Çalışma (Emma, Dikte, Telaffuz veya Deyim)', mevcut: Math.min(1, g.pratik || 0), hedef: 1 }
+  ];
+  var tamSay = kalemler.filter(function (k) { return k.mevcut >= k.hedef; }).length;
+  var ozetEl = document.getElementById('gorevOzetSay');
+  var barEl = document.getElementById('gorevBarIc');
+  var listEl = document.getElementById('gunlukGorevListe');
+  if (ozetEl) {
+    ozetEl.innerText = tamSay === 3
+      ? '🎉 3/3 Tamamlandı! (+50 Bonus XP kazanıldı)'
+      : (tamSay + '/3 tamamlandı (+50 Bonus XP)');
+  }
+  if (barEl) barEl.style.width = Math.round((tamSay / 3) * 100) + '%';
+  if (listEl) {
+    listEl.innerHTML = kalemler.map(function (k) {
+      var bitti = k.mevcut >= k.hedef;
+      return '<div class="gorev-satir' + (bitti ? ' bitti' : '') + '">' +
+        '<span>' + (bitti ? '✅ ' : '⬜ ') + escHtml(k.ad) + '</span>' +
+        '<b>' + k.mevcut + '/' + k.hedef + '</b>' +
+        '</div>';
+    }).join('');
+  }
+  if (typeof yolHaritasiGuncelle === 'function') yolHaritasiGuncelle();
+}
+
+// ---- Interactive Study Roadmap Guidance ----
+function yolHaritasiGuncelle() {
+  var oneriEl = document.getElementById('yolHaritasiOneri');
+  if (!oneriEl) return;
+
+  var g = gunlukGorevYukle();
+  var tekrarVar = bugunTekrarListesi().length;
+  var tTam = (testDurum[seviye] && Array.isArray(testDurum[seviye].tamamlanan)) ? testDurum[seviye].tamamlanan.length : 0;
+  var aktifAdim = 2;
+  var mesaj = '';
+
+  if (tekrarVar > 0 && g.kelime === 0) {
+    aktifAdim = 2;
+    mesaj = '<b>🧭 Sıradaki Önerilen Adım:</b> Bugün <b>' + tekrarVar + ' adet Akıllı Tekrar</b> sorun var; ardından yeni çalışmaya <b>2-Kelime</b> ile başla (kelime olmadan gramer ve okuma zorlaşır).';
+  } else if (g.kelime < 3) {
+    aktifAdim = 2;
+    mesaj = '<b>🧭 Sıradaki Önerilen Adım (2-Kelime):</b> Önce <b>kelimeyle başla!</b> 5–10 yeni kelime ve Eş/Zıt kartı çalış (' + Math.min(3, g.kelime || 0) + '/3 kelime ısınması).';
+  } else if (tTam === 0 && g.soru < 5) {
+    aktifAdim = 3;
+    mesaj = '<b>🧭 Sıradaki Önerilen Adım (3-Zamanlar):</b> Kelime ısınmanı yaptın! Şimdi <b>3-Zamanlar</b> bölümünden bir zaman formülünü ve mini alıştırmayı çöz, sonra <b>5-Test</b>’e geç.';
+  } else if (g.pratik < 1) {
+    aktifAdim = 4;
+    mesaj = '<b>🧭 Sıradaki Önerilen Adım (Deyim / Emma / Hikaye):</b> Şimdi pekiştirme zamanı! Aşağıdaki <b>Günün Deyimi</b>ni dinle, <b>4-Emma</b> ile konuş veya <b>10-Hikaye</b>den kısa bir parça oku.';
+  } else {
+    aktifAdim = 5;
+    mesaj = '<b>🧭 Sıradaki Önerilen Adım (Test Zamanı!):</b> Kelime ve gramer pratiğin tamam! Artık <b>5-Test</b> (%70+ hedefi), <b>⚡ Hız Yarışı</b> veya 25 soruluk <b>6-YDS</b> ile seviyeni test edebilirsin.';
+  }
+
+  oneriEl.innerHTML = mesaj;
+  for (var i = 1; i <= 5; i++) {
+    var kart = document.getElementById('yolAdim-' + i);
+    if (kart) {
+      if (i === aktifAdim) kart.classList.add('aktif-adim');
+      else kart.classList.remove('aktif-adim');
+    }
+  }
+}
+
+// ---- 2-Min Level Placement Quiz ----
+var tespitSorulari = [];
+var tespitIdx = 0;
+var tespitDogru = 0;
+
+function baslatSeviyeTespit() {
+  var alan = document.getElementById('seviyeTespitAlani');
+  if (!alan) return;
+  tespitSorulari = Array.isArray(window.SEVIYE_TESPIT_SORULARI) ? window.SEVIYE_TESPIT_SORULARI.slice() : [];
+  tespitIdx = 0;
+  tespitDogru = 0;
+  alan.style.display = 'block';
+  tespitSoruCiz();
+}
+
+function kapatSeviyeTespit() {
+  var alan = document.getElementById('seviyeTespitAlani');
+  if (alan) alan.style.display = 'none';
+}
+
+function tespitSoruCiz() {
+  var basEl = document.getElementById('tespitBaslik');
+  var soruEl = document.getElementById('tespitSoruMetin');
+  var secEl = document.getElementById('tespitSecenekler');
+  var sonEl = document.getElementById('tespitSonucAlani');
+  if (!soruEl || !secEl || !sonEl) return;
+  sonEl.innerHTML = '';
+
+  if (tespitIdx >= tespitSorulari.length) {
+    var onerilen = tespitDogru <= 1 ? 'A1'
+      : tespitDogru <= 3 ? 'A2'
+      : tespitDogru === 4 ? 'B1'
+      : tespitDogru <= 6 ? 'B2'
+      : tespitDogru === 7 ? 'C1' : 'C2';
+    if (basEl) basEl.innerText = '🧭 Seviye Tespit Tamamlandı!';
+    soruEl.innerText = tespitSorulari.length + ' soruda ' + tespitDogru + ' doğru! Senin için önerilen seviye: ' + onerilen;
+    secEl.innerHTML = '';
+    puanEkle(25);
+    if (tespitDogru >= 5) kutlamaKonfeti();
+    sonEl.innerHTML = '<p style="font-size:13px;color:var(--muted)">+25 XP eklendi. Aşağıdaki tuşla seviyeni otomatik ayarlayabilirsin:</p>' +
+      '<button type="button" class="btn g" onclick="tespitSeviyeUygula(\'' + onerilen + '\')">✅ Seviyemi ' + onerilen + ' Olarak Ayarla ve Başla</button>';
+    return;
+  }
+
+  var q = tespitSorulari[tespitIdx];
+  var hazir = hazirlaSecenekler(q.sec, q.dogru);
+  q._hazir = hazir;
+  if (basEl) basEl.innerText = '🧭 Seviye Tespit Sınavı (' + (tespitIdx + 1) + '/' + tespitSorulari.length + ' · ' + q.seviye + ')';
+  soruEl.innerText = q.soru;
+  secEl.innerHTML = hazir.secenekler.map(function (txt, idx) {
+    return '<button type="button" class="btn" style="margin-top:6px" onclick="tespitCevapla(' + idx + ')">' + HARFLER[idx] + ') ' + escHtml(txt) + '</button>';
+  }).join('');
+}
+
+function tespitCevapla(idx) {
+  var q = tespitSorulari[tespitIdx];
+  if (!q || !q._hazir) return;
+  var dogruIdx = q._hazir.dogruIdx;
+  var btns = document.querySelectorAll('#tespitSecenekler button');
+  btns.forEach(function (b, i) {
+    b.disabled = true;
+    if (i === dogruIdx) b.style.background = '#00b894';
+    else if (i === idx) b.style.background = '#ef4444';
+  });
+  var sonEl = document.getElementById('tespitSonucAlani');
+  if (idx === dogruIdx) {
+    tespitDogru++;
+    if (sonEl) sonEl.innerHTML = '<div style="color:#059669;font-weight:700">✅ Doğru! ' + escHtml(q.aciklama) + '</div>';
+  } else {
+    if (sonEl) sonEl.innerHTML = '<div style="color:#dc2626;font-weight:700">❌ Doğrusu: ' + escHtml(q._hazir.secenekler[dogruIdx]) + ' — ' + escHtml(q.aciklama) + '</div>';
+  }
+  tespitIdx++;
+  setTimeout(tespitSoruCiz, 950);
+}
+
+function tespitSeviyeUygula(lvl) {
+  seviyeSec(lvl);
+  kapatSeviyeTespit();
+}
+
+// ---- Page 13: 60-Second Speed Race ----
+var hizKaynak = 'seviye';
+var hizSureKalan = 60;
+var hizTimer = null;
+var hizSkorDeger = 0;
+var hizKomboSay = 0;
+var hizDogruSay = 0;
+var hizSoruSay = 0;
+var hizAktifSoru = null;
+var hizKilitli = false;
+
+function hizRekorAl() {
+  try { return parseInt(localStorage.getItem('mrt_hiz_rekor') || '0', 10) || 0; } catch (e) { return 0; }
+}
+
+function hizYarisiHazirla() {
+  var r = hizRekorAl();
+  var r1 = document.getElementById('hizRekor');
+  var r2 = document.getElementById('hizRekorOzet');
+  var sevEl = document.getElementById('hizSeviyeLabel');
+  if (r1) r1.innerText = r;
+  if (r2) r2.innerText = r;
+  if (sevEl) sevEl.innerText = seviye;
+}
+
+function hizKaynakSec(k) {
+  hizKaynak = k === 'genel' ? 'genel' : 'seviye';
+  var b1 = document.getElementById('hizKaynakBtn-seviye');
+  var b2 = document.getElementById('hizKaynakBtn-genel');
+  if (b1 && b2) {
+    b1.style.outline = hizKaynak === 'seviye' ? '3px solid #10b981' : 'none';
+    b2.style.outline = hizKaynak === 'genel' ? '3px solid #10b981' : 'none';
+  }
+}
+
+function hizYarisiDurdur() {
+  if (hizTimer) {
+    clearInterval(hizTimer);
+    hizTimer = null;
+  }
+}
+
+function hizHavuzAl() {
+  if (hizKaynak === 'genel') {
+    var all = window.KELIMELER || window.WORDS || window.words || [];
+    if (all.length >= 20) {
+      return all.filter(function (w) { return w && w.en && w.tr; }).map(function (w) { return [w.en, w.tr]; });
+    }
+  }
+  var sev = (window.KELIME_VERISI && window.KELIME_VERISI[seviye]) || [];
+  return sev.map(function (k) { return [k[0], k[1]]; });
+}
+
+function hizYarisiBaslat() {
+  hizYarisiDurdur();
+  hizSureKalan = 60;
+  hizSkorDeger = 0;
+  hizKomboSay = 0;
+  hizDogruSay = 0;
+  hizSoruSay = 0;
+  hizKilitli = false;
+
+  document.getElementById('hizSure').innerText = '60s';
+  document.getElementById('hizSkor').innerText = '0';
+  document.getElementById('hizKombo').innerText = 'x1';
+  document.getElementById('hizBarIc').style.width = '100%';
+  document.getElementById('hizOyunAlani').style.display = 'block';
+  document.getElementById('hizBitisAlani').style.display = 'none';
+  document.getElementById('hizBaslatBtn').innerText = '🔄 Yarışı Sıfırla';
+
+  hizSoruOlustur();
+  hizTimer = setInterval(function () {
+    hizSureKalan--;
+    var sureEl = document.getElementById('hizSure');
+    var barEl = document.getElementById('hizBarIc');
+    if (sureEl) sureEl.innerText = Math.max(0, hizSureKalan) + 's';
+    if (barEl) barEl.style.width = Math.max(0, Math.round((hizSureKalan / 60) * 100)) + '%';
+    if (hizSureKalan <= 0) {
+      hizYarisiBitir();
+    }
+  }, 1000);
+}
+
+function hizSoruOlustur() {
+  var havuz = hizHavuzAl();
+  if (havuz.length < 4) return;
+  hizKilitli = false;
+  var secilenler = karistir(havuz).slice(0, 4);
+  var hedef = secilenler[0];
+  var ters = Math.random() > 0.5;
+  var soru = ters ? hedef[1] : hedef[0];
+  var sec = secilenler.map(function (x) { return ters ? x[0] : x[1]; });
+  var hazir = hazirlaSecenekler(sec, 0);
+  hizAktifSoru = { hedef: hedef, secenekler: hazir.secenekler, dogruIdx: hazir.dogruIdx };
+
+  document.getElementById('hizSoruYonu').innerText = ters ? 'Türkçe → İngilizce' : 'İngilizce → Türkçe';
+  document.getElementById('hizKelime').innerText = soru;
+  document.getElementById('hizGeriBildirim').innerText = '';
+  document.getElementById('hizSecenekler').innerHTML = hazir.secenekler.map(function (txt, idx) {
+    return '<button type="button" class="btn" style="margin:0" onclick="hizCevap(' + idx + ')">' + escHtml(txt) + '</button>';
+  }).join('');
+}
+
+function hizCevap(idx) {
+  if (hizKilitli || !hizAktifSoru || hizSureKalan <= 0) return;
+  hizKilitli = true;
+  hizSoruSay++;
+
+  var btns = document.querySelectorAll('#hizSecenekler button');
+  btns.forEach(function (b, i) {
+    b.disabled = true;
+    if (i === hizAktifSoru.dogruIdx) b.style.background = '#00b894';
+    else if (i === idx) b.style.background = '#ef4444';
+  });
+
+  var fb = document.getElementById('hizGeriBildirim');
+  if (idx === hizAktifSoru.dogruIdx) {
+    hizDogruSay++;
+    hizKomboSay++;
+    var carpan = Math.min(4, 1 + Math.floor((hizKomboSay - 1) / 3));
+    var kazanilan = 10 * carpan;
+    hizSkorDeger += kazanilan;
+    document.getElementById('hizSkor').innerText = hizSkorDeger;
+    document.getElementById('hizKombo').innerText = 'x' + carpan;
+    if (fb) {
+      fb.style.color = '#059669';
+      fb.innerText = '⚡ +' + kazanilan + ' puan! (Seri: ' + hizKomboSay + ')';
+    }
+  } else {
+    hizKomboSay = 0;
+    document.getElementById('hizKombo').innerText = 'x1';
+    if (fb) {
+      fb.style.color = '#dc2626';
+      fb.innerText = '❌ Doğrusu: ' + hizAktifSoru.secenekler[hizAktifSoru.dogruIdx];
+    }
+  }
+
+  setTimeout(function () {
+    if (hizSureKalan > 0) hizSoruOlustur();
+  }, 360);
+}
+
+function hizYarisiBitir() {
+  hizYarisiDurdur();
+  document.getElementById('hizOyunAlani').style.display = 'none';
+  document.getElementById('hizBaslatBtn').innerText = '⚡ Tekrar Yarış (60 Saniye)';
+
+  var eskiRekor = hizRekorAl();
+  var yeniRekor = hizSkorDeger > eskiRekor;
+  if (yeniRekor) {
+    try { localStorage.setItem('mrt_hiz_rekor', String(hizSkorDeger)); } catch (e) {}
+    kutlamaKonfeti();
+  } else if (hizSkorDeger >= 120) {
+    kutlamaKonfeti();
+  }
+
+  var xpKazanc = Math.max(5, Math.round(hizSkorDeger / 5));
+  puanEkle(xpKazanc);
+  gunlukGorevArtir('kelime', 1);
+  hizYarisiHazirla();
+
+  var bitis = document.getElementById('hizBitisAlani');
+  if (bitis) {
+    bitis.style.display = 'block';
+    bitis.innerHTML =
+      '<h3 style="margin-top:0">' + (yeniRekor ? '🏆 YENİ KİŞİSEL REKOR!' : '⏱️ Süre Doldu!') + '</h3>' +
+      '<p style="font-size:18px;font-weight:800;margin:6px 0">Skor: ' + hizSkorDeger + ' · Doğru: ' + hizDogruSay + '/' + hizSoruSay + '</p>' +
+      '<p style="color:#059669;font-weight:700">+' + xpKazanc + ' XP hesabına eklendi!</p>';
+  }
+}
+
 // ---- Boot Initialization ----
+temaBaslat();
+vitrinDeyimGoster();
+aktifDeyimIdx = gununDeyimiBaslangicIdx();
 seriGuncelle();
 gununKelimesi();
 setMod(aktifMod);
 mikrofonButonlariniGuncelle();
 seviyeSec(seviye);
+xpBarGuncelle();
+gunlukGorevCiz();
+yolHaritasiGuncelle();
+gununDeyimiGoster();
+hizYarisiHazirla();
 duzensizFiilleriGoster();
 ydsListele();
 bilemediklerim = getBilemediklerim();

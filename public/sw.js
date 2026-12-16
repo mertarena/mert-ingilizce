@@ -1,11 +1,13 @@
-const CACHE_NAME = 'mert-ingilizce-v2';
+const CACHE_NAME = 'mert-ingilizce-v16';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/sozluk.html',
   '/app.js',
   '/app-data.js',
+  '/test-data.js',
   '/yds-data.js',
+  '/yds-data-extra.js',
   '/words.js',
   '/manifest.webmanifest',
   '/icon.svg',

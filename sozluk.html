@@ -149,11 +149,14 @@
       }
     }
 
+    var sozlukAiSeq = 0;
+
     function ara() {
       var rawVal = document.getElementById('q').value.trim();
       var q = rawVal.toLowerCase();
       var qNorm = normTr(rawVal);
       var box = document.getElementById('sonuc');
+      sozlukAiSeq += 1;
       document.getElementById('aiSonuc').innerHTML = '';
       if (!q) { box.innerHTML = ''; return; }
       var liste = window.KELIMELER || window.WORDS || window.words || [];
@@ -186,7 +189,7 @@
       }
 
       if (!bul.length) {
-        box.innerHTML = '<div class="card">Yerel listede bulunamadı: <b>' + escHtml(rawVal) + '</b><br><small>AI ile detaylı çeviri ve tanım getiriliyor...</small></div>';
+        box.innerHTML = '<div id="yerelYokBilgi" class="card">Yerel listede bulunamadı: <b>' + escHtml(rawVal) + '</b><br><small>AI ile detaylı çeviri ve tanım getiriliyor...</small></div>';
         aiAra(rawVal);
         return;
       }
@@ -221,6 +224,7 @@
         aiBox.innerHTML = '<div class="card">Lütfen aranacak kelimeyi yazın.</div>';
         return;
       }
+      var seq = ++sozlukAiSeq;
       aiBox.innerHTML = '<div class="card" style="background:#fef3c7">✨ AI Sözlük analiz ediyor (' + escHtml(aktifMod.toUpperCase()) + ')...</div>';
 
       try {
@@ -230,13 +234,24 @@
           body: JSON.stringify({ query: q, mode: aktifMod })
         });
         var data = await res.json();
+        if (seq !== sozlukAiSeq) return;
+
+        var yokEl = document.getElementById('yerelYokBilgi');
         if (!res.ok) {
-          aiBox.innerHTML = '<div class="card" style="color:#b91c1c">⚠️ ' + escHtml(data.error || 'AI sözlük hatası') + '</div>';
+          if (yokEl) yokEl.remove();
+          aiBox.innerHTML = '<div class="card" style="color:#b91c1c">⚠️ ' + escHtml(data.error || 'AI sözlük hatası') +
+            '<div style="margin-top:8px"><button type="button" class="mini-btn dark" data-retry="' + escHtml(q) + '" onclick="aiAra(this.getAttribute(\'data-retry\'))">🔄 Tekrar Dene</button></div></div>';
           return;
         }
+        if (yokEl) yokEl.remove();
+
+        var baslikHtml = aktifMod === 'tr-eng'
+          ? '<span style="color:#166534">' + escHtml(data.tr || q) + '</span> → ' + escHtml(data.en)
+          : escHtml(data.en);
+
         aiBox.innerHTML = '<div class="card" style="border:3px solid #6C5CE7;background:#f8f7ff">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<div class="en">' + escHtml(data.en) + ' <small style="color:#64748b;font-size:14px">(' + escHtml(data.partOfSpeech || '') + ')</small></div>' +
+            '<div class="en">' + baslikHtml + ' <small style="color:#64748b;font-size:14px">(' + escHtml(data.partOfSpeech || '') + ')</small></div>' +
             '<button type="button" class="mini-btn" data-speak="' + escHtml(data.en) + '" onclick="dinle(this.getAttribute(\'data-speak\'))">🔊 Dinle</button>' +
           '</div>' +
           '<div class="tr">🇹🇷 ' + escHtml(data.tr) + '</div>' +
@@ -245,7 +260,11 @@
           (data.exampleEn ? '<div class="def" style="background:#fff;padding:8px;border-radius:8px;margin-top:8px"><i>"' + escHtml(data.exampleEn) + '"</i><br><small>' + escHtml(data.exampleTr || '') + '</small></div>' : '') +
           '</div>';
       } catch (err) {
-        aiBox.innerHTML = '<div class="card" style="color:#b91c1c">⚠️ Çevrimdışısın veya sunucuya ulaşılamadı.</div>';
+        if (seq !== sozlukAiSeq) return;
+        var yokElErr = document.getElementById('yerelYokBilgi');
+        if (yokElErr) yokElErr.remove();
+        aiBox.innerHTML = '<div class="card" style="color:#b91c1c">⚠️ Çevrimdışısın veya sunucuya ulaşılamadı.' +
+          '<div style="margin-top:8px"><button type="button" class="mini-btn dark" data-retry="' + escHtml(q) + '" onclick="aiAra(this.getAttribute(\'data-retry\'))">🔄 Tekrar Dene</button></div></div>';
       }
     }
 

@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mert ile Ingilizce</title>
-  <meta name="description" content="Mert ile Ingilizce ogrenme uygulamasi ve 3 yonlu sozluk">
+  <title>Mert ile İngilizce</title>
+  <meta name="description" content="A1-C2 İngilizce öğrenme uygulaması, AI öğretmen Emma, 750 YDS sorusu ve 5.150+ kelimelik 3 yönlü sözlük">
+  <meta property="og:title" content="Mert ile İngilizce">
+  <meta property="og:description" content="A1-C2 İngilizce öğrenme uygulaması, AI öğretmen Emma, 750 YDS sorusu ve 5.150+ kelimelik 3 yönlü sözlük">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/pwa-512x512.png">
   <meta name="theme-color" content="#6C5CE7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,26 +17,152 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body{margin:0;background:#eef0ff;font-family:sans-serif;padding:20px;padding-bottom:80px}
-    header{background:linear-gradient(135deg,#6C5CE7,#00C9A7);color:#fff;padding:16px;text-align:center;border-radius:16px}
-    nav{display:flex;gap:6px;padding:10px 0;overflow-x:auto}
-    nav button{flex:1;min-width:90px;border:0;padding:11px;border-radius:14px;background:#fff;font-weight:bold;cursor:pointer}
-    nav button.on{background:#6C5CE7;color:#fff}
-    .card{background:#fff;margin:12px 0;padding:16px;border-radius:18px;display:none}
-    .card.aktif{display:block}
-    .btn{background:#6C5CE7;color:#fff;border:0;padding:13px;border-radius:12px;width:100%;font-weight:bold;margin-top:10px;cursor:pointer}
-    .btn:disabled{opacity:.85;cursor:default}
-    .btn.g{background:#00C9A7}
-    .btn.y{background:#FFA502}
-    .btn.kirmizi{background:#FF4757}
-    input{width:100%;padding:11px;border:2px solid #eee;border-radius:12px;margin-top:8px;box-sizing:border-box}
-    .word{background:#f8f7ff;border:2px solid #eee;padding:10px;border-radius:12px;margin:6px 0;cursor:pointer}
-    .box{background:#f8f7ff;padding:12px;border-radius:12px;margin-top:10px}
-    .chat{height:320px;overflow-y:auto;background:#f8f7ff;padding:10px;border-radius:12px}
-    .msg{padding:9px 12px;border-radius:14px;margin:6px 0;max-width:85%;line-height:1.45}
-    .msg.emma{background:#fff;border:1px solid #e0dcff}
-    .msg.ben{background:#6C5CE7;color:#fff;margin-left:auto}
+    :root{--bg:#f3f5fc;--card:#ffffff;--box:#f8fafc;--text:#0f172a;--muted:#475569;--border:#e2e8f0;--accent:#5b4ce6;--accent2:#00b894;--shadow:0 10px 28px rgba(15,23,42,.06)}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;padding:20px;padding-bottom:88px;transition:background .25s ease,color .25s ease}
+    h1,h2,h3,.serif-display{font-family:'Outfit','Plus Jakarta Sans',sans-serif;letter-spacing:-.01em}
+    header{position:relative;background:linear-gradient(135deg,#4f46e5 0%,#6366f1 48%,#0d9488 100%);color:#fff;padding:18px 20px;text-align:center;border-radius:20px;box-shadow:0 16px 36px rgba(79,70,229,.22)}
+    .tema-bar{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+    .tema-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);padding:6px 11px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s ease}
+    .tema-btn:hover{background:rgba(255,255,255,.28)}
+    .tema-btn.aktif{background:#fff;color:#0f172a;border-color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+    .xp-kapsul{max-width:520px;margin:10px auto 4px;background:rgba(15,23,42,.22);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:10px 14px;text-align:left}
+    .xp-ust{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:6px;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+    .xp-bar-dis{width:100%;height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden}
+    .xp-bar-ic{height:100%;width:8%;background:linear-gradient(90deg,#fde047,#34d399);border-radius:999px;transition:width .35s ease}
+    nav{display:flex;gap:8px;padding:12px 2px;overflow-x:auto}
+    nav button{flex:1;min-width:94px;border:1px solid var(--border);padding:11px 12px;border-radius:14px;background:var(--card);color:var(--text);font-weight:700;cursor:pointer;transition:transform .15s ease,background .18s ease,color .18s ease,box-shadow .18s ease;white-space:nowrap}
+    nav button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.08)}
+    nav button.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px rgba(91,76,230,.28)}
+    .card{background:var(--card);border:1px solid var(--border);margin:12px 0;padding:20px;border-radius:20px;display:none;box-shadow:var(--shadow)}
+    .card.aktif{display:block;animation:kartAcil .22s ease}
+    @keyframes kartAcil{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .btn{background:var(--accent);color:#fff;border:0;padding:13px 16px;border-radius:12px;width:100%;font-weight:700;margin-top:10px;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .15s ease,box-shadow .18s ease}
+    .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 14px rgba(15,23,42,.12)}
+    .btn:disabled{opacity:.82;cursor:default}
+    .btn.g{background:#00b894}
+    .btn.y{background:#f59e0b;color:#fff}
+    .btn.kirmizi{background:#ef4444}
+    input,select{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:12px;margin-top:8px;box-sizing:border-box;background:var(--card);color:var(--text);font-family:inherit;font-size:14px}
+    .word{background:var(--box);border:1px solid var(--border);padding:12px;border-radius:12px;margin:8px 0;cursor:pointer;transition:transform .14s ease}
+    .word:hover{transform:translateY(-1px)}
+    .box{background:var(--box);border:1px solid var(--border);padding:14px;border-radius:14px;margin-top:12px}
+    .chat{height:320px;overflow-y:auto;background:var(--box);border:1px solid var(--border);padding:12px;border-radius:14px}
+    .msg{padding:10px 13px;border-radius:14px;margin:6px 0;max-width:85%;line-height:1.5}
+    .msg.emma{background:var(--card);border:1px solid var(--border);color:var(--text)}
+    .msg.ben{background:var(--accent);color:#fff;margin-left:auto}
+
+    /* Opening Top-Left & Top-Right Corner Icons */
+    .ekran-kose-bar{width:100%;max-width:1160px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:clamp(6px,1.2vh,12px);flex-shrink:0}
+    .kose-ikon{display:inline-flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;text-decoration:none;backdrop-filter:blur(10px);box-shadow:0 8px 20px rgba(0,0,0,.22);transition:transform .16s ease,background .16s ease;cursor:pointer}
+    .kose-ikon:hover{transform:translateY(-2px);background:rgba(255,255,255,.2)}
+    .kose-ikon img{width:clamp(38px,4vw,56px);height:clamp(38px,4vw,56px);border-radius:11px;object-fit:cover;border:1.5px solid rgba(255,255,255,.45);display:block;flex-shrink:0}
+    .kose-ikon-yazi{text-align:left;line-height:1.2}
+    .kose-ikon-yazi b{display:block;font-size:13px;font-weight:800}
+    .kose-ikon-yazi small{display:block;font-size:11px;color:#cbd5e1}
+
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+    .ust-kose-ikon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.38);padding:3px;box-shadow:0 6px 16px rgba(15,23,42,.2);cursor:pointer;flex-shrink:0;transition:transform .16s ease,background .16s ease;text-decoration:none}
+    .ust-kose-ikon:hover{transform:scale(1.04);background:rgba(255,255,255,.28)}
+    .ust-kose-ikon img{width:100%;height:100%;border-radius:10px;object-fit:cover;display:block}
+    .ust-kose-ikon.sol{order:1}
+    .ust-kose-ikon.sag{order:2}
+    .header-merkez{order:3;flex:1 0 100%;min-width:0}
+
+    @media(max-width:560px){
+      .kose-ikon img{width:34px;height:34px}
+      .kose-ikon{padding:5px 10px 5px 5px}
+    }
+    @media(min-width:960px){
+      header{display:grid;grid-template-columns:auto minmax(380px,1fr) auto;align-items:center;gap:18px}
+      .ust-kose-ikon{width:clamp(180px,20vw,308px);height:clamp(180px,20vw,308px);border-radius:28px;padding:8px;align-self:start;border-width:2px}
+      .ust-kose-ikon img{border-radius:22px}
+      .ust-kose-ikon.sol{grid-column:1;grid-row:1;order:unset}
+      .header-merkez{grid-column:2;grid-row:1;order:unset;flex:none}
+      .ust-kose-ikon.sag{grid-column:3;grid-row:1;order:unset}
+    }
+
+    /* Study Roadmap (Yol Haritasi) */
+    .yol-oneri{background:rgba(91,76,230,.1);border:1.5px solid var(--accent);color:var(--text);padding:11px 14px;border-radius:12px;margin:10px 0;font-size:13px;line-height:1.5}
+    .yol-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+    .yol-adim{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+    .yol-adim:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.07)}
+    .yol-adim.aktif-adim{border-color:var(--accent);box-shadow:0 8px 20px rgba(91,76,230,.16)}
+    .yol-baslik{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+    .yol-no{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0}
+    .yol-sure{font-size:11px;font-weight:700;color:var(--muted);margin-left:auto}
+    .yol-aciklama{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0}
+    .yol-btn-grup{display:flex;gap:6px;flex-wrap:wrap}
+    .yol-btn{flex:1;min-width:90px;padding:8px 10px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+    .yol-btn.yesil{background:#059669}
+    .yol-btn.sari{background:#d97706}
+
+    /* Entrance Showcase Modal */
+    #davetEkrani{position:fixed;inset:0;background:radial-gradient(circle at 18% 20%,#4338ca 0%,#1e1b4b 48%,#0f172a 100%);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(8px,1.5vh,18px) 18px;overflow-y:auto}
+    .giris-wrap{width:100%;max-width:940px;display:grid;grid-template-columns:1.15fr .95fr;gap:clamp(12px,1.8vw,18px);align-items:stretch;margin:auto 0}
+    .giris-vitrin{background:rgba(255,255,255,.08);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:clamp(14px,2.1vh,22px);color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+    .giris-logo-satir{display:flex;align-items:center;gap:12px}
+    .giris-logo-img{width:clamp(46px,4.5vw,56px);height:clamp(46px,4.5vw,56px);border-radius:14px;box-shadow:0 0 24px rgba(52,211,153,.45);border:2px solid rgba(255,255,255,.35);flex-shrink:0}
+    .giris-istatistik{font-size:12.5px;color:#cbd5e1;line-height:1.5;margin:clamp(8px,1.2vh,12px) 0;padding:clamp(8px,1.1vh,10px) 0;border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}
+    .vitrin-deyim{background:rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:clamp(10px,1.4vh,13px);margin-top:6px}
+    .giris-form-kart{background:var(--card);color:var(--text);width:100%;padding:clamp(14px,2.1vh,22px);border-radius:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:center}
+    .giris-form-kart input{padding:9px 12px;margin-top:6px}
+    .giris-form-kart .btn{padding:10px 14px;margin-top:7px}
+    @media(max-width:820px){#davetEkrani{justify-content:flex-start}.giris-wrap{grid-template-columns:1fr;max-width:460px;margin:0}.giris-vitrin{padding:16px}.giris-form-kart{padding:18px}}
+
+    /* Level Cards Grid */
+    .seviye-izgara{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+    @media(max-width:680px){.seviye-izgara{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .sev-kart{position:relative;text-align:left;padding:14px;border-radius:16px;border:1.5px solid var(--border);background:var(--box);color:var(--text);cursor:pointer;transition:transform .16s ease,box-shadow .18s ease,border-color .18s ease}
+    .sev-kart:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,.08)}
+    .sev-kart.secili{border-width:2px;box-shadow:0 10px 24px rgba(79,70,229,.18)}
+    .sev-kod{font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;line-height:1.1}
+    .sev-ad{font-size:13px;font-weight:700;margin-top:4px}
+    .sev-alt{font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+    .sev-etiket{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;color:#059669}
+    .sev-bar-dis{width:100%;height:6px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:8px}
+    .sev-bar-ic{height:100%;width:0%;border-radius:999px;transition:width .3s ease}
+
+    /* Daily Missions & Idiom */
+    .gorev-satir{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;border:1px solid var(--border);background:var(--card);margin-top:7px;font-size:13px}
+    .gorev-satir.bitti{border-color:#10b981;background:rgba(16,185,129,.08)}
+
+    /* Speed Race */
+    .hiz-ust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+    @media(max-width:560px){.hiz-ust{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .hiz-stat{background:var(--box);border:1px solid var(--border);padding:10px;border-radius:12px;text-align:center;font-variant-numeric:tabular-nums}
+    .hiz-stat b{display:block;font-size:20px;margin-top:2px}
+
+    /* Classic Theme Option (Preserves Original Look) */
+    body.theme-classic{--bg:#eef0ff;--card:#ffffff;--box:#f8f7ff;--text:#111827;--muted:#4b5563;--border:#e5e7eb;--accent:#6C5CE7;--accent2:#00C9A7;--shadow:none;font-family:sans-serif}
+    body.theme-classic h1,body.theme-classic h2,body.theme-classic h3{font-family:sans-serif;letter-spacing:0}
+    body.theme-classic header{background:linear-gradient(135deg,#6C5CE7,#00C9A7);box-shadow:none;border-radius:16px}
+    body.theme-classic .card{border-radius:18px;box-shadow:none}
+    body.theme-classic .sev-kart{border-radius:12px;background:#fff}
+
+    /* Dark Mode Option */
+    body.theme-dark{--bg:#0b1020;--card:#131a2f;--box:#1b2440;--text:#f1f5f9;--muted:#94a3b8;--border:#293556;--accent:#7c6cf6;--accent2:#14b8a6;--shadow:0 14px 32px rgba(0,0,0,.35)}
+    body.theme-dark header{background:linear-gradient(135deg,#312e81 0%,#4338ca 52%,#0f766e 100%)}
+    body.theme-dark .box[style*="background:#fff"],
+    body.theme-dark .box[style*="background:#FFF"],
+    body.theme-dark .box[style*="background:#E8FFF5"],
+    body.theme-dark .box[style*="background:#f8f7ff"],
+    body.theme-dark div[style*="background:#f8f7ff"],
+    body.theme-dark div[style*="background:#E8FFF5"]{background:#1b2440!important;color:#f1f5f9!important;border-color:#2e3b61!important}
+    body.theme-dark .box[style*="background:#FFF9E6"],
+    body.theme-dark .box[style*="background:#FFFBEB"],
+    body.theme-dark .card[style*="background:#FFF9E6"]{background:#272112!important;color:#fef3c7!important;border-color:#92400e!important}
+    body.theme-dark .box[style*="background:#FFF0F0"]{background:#2c151b!important;color:#ffe4e6!important;border-color:#9f1239!important}
+    body.theme-dark .hikaye{background:#1b2440!important;border-color:#2e3b61!important;color:#f1f5f9!important}
+    body.theme-dark .word div[style*="color:#333"],
+    body.theme-dark .word small{color:#cbd5e1!important}
+    body.theme-dark .sert{color:#1e293b}
+    body.theme-dark a{color:#7dd3fc}
+
     .sert{position:relative;border:8px double #b45309;outline:3px solid #f59e0b;outline-offset:-14px;background:radial-gradient(circle at top,#fffef7,#fef3c7 55%,#fde68a 100%);padding:34px 26px;text-align:center;border-radius:18px;box-shadow:0 14px 36px rgba(180,83,9,.22);color:#1e293b;overflow:hidden}
     .sert-ust-serit{display:inline-block;background:linear-gradient(90deg,#92400e,#d97706,#92400e);color:#fff;padding:6px 22px;border-radius:30px;font-size:12px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;margin-bottom:10px}
     .sert-baslik{font-family:Georgia,serif;font-size:28px;color:#78350f;margin:8px 0 4px;letter-spacing:1.5px}
@@ -42,22 +172,40 @@
     .sert-alt{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;padding-top:14px;border-top:1px dashed #d97706;font-size:13px;color:#475569;gap:12px;flex-wrap:wrap}
     .yds-bar-dis{width:100%;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0}
     .yds-bar-ic{height:100%;width:0%;background:linear-gradient(90deg,#6C5CE7,#00C9A7);transition:width .25s ease}
-    .hikaye{border:2px solid #eee;border-radius:14px;padding:14px;margin:12px 0;background:#f8f7ff}
-    .kodBuyuk{background:#6C5CE7;color:#fff;padding:16px;border-radius:14px;text-align:center;font-size:22px;font-weight:bold;margin-top:12px;word-break:break-all}
-    .es{color:#00C9A7;font-weight:bold}
-    .zit{color:#FF4757;font-weight:bold}
-    .kartBuyuk{background:linear-gradient(135deg,#6C5CE7,#00C9A7);color:#fff;padding:22px;border-radius:18px;text-align:center;margin-top:12px}
-    #sesYuzer{position:fixed;right:14px;bottom:14px;z-index:9998;background:#FF4757;color:#fff;border:0;padding:14px 16px;border-radius:50px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
-    #sesYuzer.acik{background:#00C9A7}
+    .hikaye{border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0;background:var(--box)}
+    .kodBuyuk{background:var(--accent);color:#fff;padding:16px;border-radius:14px;text-align:center;font-size:22px;font-weight:bold;margin-top:12px;word-break:break-all}
+    .es{color:#059669;font-weight:bold}
+    .zit{color:#e11d48;font-weight:bold}
+    .kartBuyuk{background:linear-gradient(135deg,#4f46e5,#0d9488);color:#fff;padding:22px;border-radius:18px;text-align:center;margin-top:12px}
+    #sesYuzer{position:fixed;right:14px;bottom:14px;z-index:9998;background:#ef4444;color:#fff;border:0;padding:13px 16px;border-radius:50px;font-weight:bold;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer}
+    #sesYuzer.acik{background:#059669}
+    #konfetiKatman{position:fixed;inset:0;pointer-events:none;z-index:10002;overflow:hidden}
+    .konfeti-parca{position:fixed;top:-16px;width:9px;height:14px;border-radius:2px;animation:konfetiDus 2.2s linear forwards}
+    @keyframes konfetiDus{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(680deg);opacity:0}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
     @media print{
-      body{background:#fff;padding:0}
-      header,nav,#anaNav,#sesYuzer,#davetEkrani,#tekrarKutusu,#devamKutusu,.no-print{display:none!important}
+      body{background:#fff;padding:0;color:#000}
+      header,nav,#anaNav,#sesYuzer,#davetEkrani,#tekrarKutusu,#devamKutusu,#konfetiKatman,.no-print{display:none!important}
       .card{display:none!important}
-      #sayfa9{display:block!important;margin:0;padding:0}
+      #sayfa9{display:block!important;margin:0;padding:0;border:0;box-shadow:none}
       #sayfa9 h2,#sayfa9 .btn,#sertifikaIsimKutu{display:none!important}
       .sert{box-shadow:none;page-break-inside:avoid}
     }
+    html.oturum-hazir #davetEkrani{display:none!important}
   </style>
+  <script>
+    (function(){
+      try{
+        var sp=new URLSearchParams(window.location.search);
+        if(!sp.get('davet')&&!sp.get('kurtar')){
+          var ot=sessionStorage.getItem('mrt_oturum');
+          if(ot==='ogrenci'||ot==='admin'){
+            document.documentElement.classList.add('oturum-hazir');
+          }
+        }
+      }catch(e){}
+    })();
+  </script>
 </head>
 <body>
   <div class="no-print" style="text-align:center;padding:12px;background:#22c55e;border-radius:12px;margin:10px">
@@ -66,64 +214,134 @@
 
   <button id="sesYuzer" class="acik" onclick="sesAcKapaIstegim()">🔊 SES: ACIK</button>
 
-  <div id="davetEkrani" style="position:fixed;inset:0;background:linear-gradient(135deg,#6C5CE7,#00C9A7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto">
-    <div style="background:#fff;width:100%;max-width:420px;padding:22px;border-radius:20px;text-align:center">
-      <h1 id="girisBaslik" onclick="baslikGizliKurtarDokun()" style="user-select:none;cursor:default">Mert ile Ingilizce</h1>
-      <p>1.Yol - Davetiye ile gir</p>
-      <input id="davetInput" placeholder="Davetiye kodunu yaz (veya bos birakip gir)">
-      <button class="btn g" type="button" onclick="davetGiris()">DAVETIYE ILE GIR</button>
-      <p id="davetHata" style="color:red;font-weight:bold"></p>
-      <div style="margin:4px 0 8px">
-        <button type="button" onclick="ogrenciKodYardimAcKapa()" style="background:none;border:0;color:#64748b;font-size:12px;text-decoration:underline;cursor:pointer">Davetiye kodumu unuttum / bulamıyorum</button>
-        <div id="ogrenciKodYardimKutu" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-top:6px;text-align:left;font-size:12px;color:#334155;line-height:1.5">
-          <b>Kodunu unuttuysan 2 yolun var:</b><br>
-          1) Yöneticiden adını söyleyerek sana özel <code>MRT-...</code> kodunu tekrar göndermesini isteyebilirsin.<br>
-          2) Veya yukarıdaki kutuyu <b>boş bırakıp</b> "DAVETİYE İLE GİR" butonuna basarak devam edebilirsin — aynı cihazdaki puanların ve sertifikaların korunur.
+  <div id="konfetiKatman" aria-hidden="true"></div>
+
+  <div id="davetEkrani">
+    <div class="ekran-kose-bar">
+      <a href="sozluk.html" class="kose-ikon" title="Mert ile İngilizce Sözlük &amp; Akademi">
+        <img src="/pwa-512x512.png" alt="Mert ile İngilizce Kitap İkonu">
+        <span class="kose-ikon-yazi"><b>Mert Akademi</b><small>5.150+ Sözlük</small></span>
+      </a>
+      <button type="button" class="kose-ikon" onclick="vitrinDeyimDinle()" title="Günün Deyimini Dinle">
+        <img src="/pwa-512x512.png" alt="Mert ile İngilizce İkonu">
+        <span class="kose-ikon-yazi"><b>Günün Deyimi</b><small>Dinlemek için dokun</small></span>
+      </button>
+    </div>
+    <div class="giris-wrap">
+      <section class="giris-vitrin">
+        <div>
+          <div class="giris-logo-satir">
+            <img src="/pwa-512x512.png" alt="Mert ile İngilizce" class="giris-logo-img">
+            <div>
+              <div style="font-size:12px;color:#6ee7b7;font-weight:700">A1 – C2 Kapsamlı İngilizce Akademisi</div>
+              <h2 style="margin:2px 0 0;font-size:24px;color:#fff">Mert ile İngilizce</h2>
+            </div>
+          </div>
+          <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#e2e8f0">
+            Yapay zeka öğretmen <b>Emma</b> ile canlı konuş, gerçek 25 soruluk <b>YDS denemeleri</b> çöz ve 5.150+ kelimelik 3 yönlü sözlükle kalıcı öğren.
+          </p>
+          <div class="giris-istatistik">
+            5.150+ Benzersiz Kelime · 750 YDS Sorusu (30 Deneme) · 600 Pratik Testi · 12 Zaman + Düzensiz Fiiller · Çevrimdışı PWA
+          </div>
         </div>
+
+        <div class="vitrin-deyim">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;color:#fde68a;font-weight:700">🎬 Giriş Kulak Isıtması — Günün Deyimi</span>
+            <span id="vitrinDeyimSeviye" style="font-size:12px;color:#94a3b8;font-weight:700">B1</span>
+          </div>
+          <div id="vitrinDeyimEn" style="font-size:19px;font-weight:800;margin-top:6px;color:#fff">Break the ice</div>
+          <div id="vitrinDeyimOrnek" style="font-size:13px;color:#cbd5e1;margin-top:4px;font-style:italic">"A quick joke helped break the ice at the start of the meeting."</div>
+          <div id="vitrinDeyimTr" style="display:none;font-size:13px;color:#6ee7b7;margin-top:6px;font-weight:600">Buzları eritmek / ilk gerginliği atmak</div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button type="button" onclick="vitrinDeyimDinle()" style="background:#10b981;color:#fff;border:0;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer">🔊 Dinle</button>
+            <button type="button" onclick="vitrinDeyimCevir()" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.25);padding:7px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer">🇹🇷 Anlamını Gör</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="giris-form-kart">
+        <div class="tema-bar" style="margin-bottom:8px">
+          <button type="button" class="tema-btn" style="background:var(--box);color:var(--text);border-color:var(--border)" onclick="temaSec('modern')">✨ Modern</button>
+          <button type="button" class="tema-btn" style="background:var(--box);color:var(--text);border-color:var(--border)" onclick="temaSec('dark')">🌙 Gece</button>
+          <button type="button" class="tema-btn" style="background:var(--box);color:var(--text);border-color:var(--border)" onclick="temaSec('classic')">🌤️ Klasik</button>
+        </div>
+        <h1 id="girisBaslik" onclick="baslikGizliKurtarDokun()" style="user-select:none;cursor:default;margin:4px 0 6px;font-size:26px">Mert ile İngilizce</h1>
+        <p style="margin:4px 0;color:var(--muted);font-size:14px">1. Yol — Davetiye koduyla giriş yap</p>
+        <input id="davetInput" placeholder="Davetiye kodunu yaz (Orn: MRT-AYSE-1234)">
+        <button class="btn g" type="button" onclick="davetGiris()">DAVETIYE ILE GIR</button>
+        <p id="davetHata" style="color:#ef4444;font-weight:bold;margin:6px 0 2px"></p>
+        <div style="margin:4px 0 8px">
+          <button type="button" onclick="ogrenciKodYardimAcKapa()" style="background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer">Davetiye kodumu unuttum / bulamıyorum</button>
+          <div id="ogrenciKodYardimKutu" style="display:none;background:var(--box);border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:6px;text-align:left;font-size:12px;color:var(--muted);line-height:1.5">
+            <b>Misafir girişi kapalıdır.</b><br>
+            Giriş yapabilmek için yöneticinin <b>11-Davetiye</b> panelinden oluşturduğu geçerli bir <code>MRT-...</code> kodunu girmen gerekir (en fazla 3 cihaz). Kodunu unuttuysan yöneticiden adını söyleyerek kodunu tekrar göndermesini isteyebilirsin.
+          </div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:10px 0">
+        <p ondblclick="yoneticiKurtarAc()" style="user-select:none;margin:4px 0;color:var(--muted);font-size:14px">2. Yol — Yönetici</p>
+        <div id="yoneticiKurulumKutusu" style="display:none;background:#E8FFF5;border:2px solid #00C9A7;padding:12px;border-radius:12px;margin-bottom:10px;text-align:left;color:#0f172a">
+          <b style="color:#0f766e">🔐 İlk Kurulum: Yönetici Şifreni Belirle</b>
+          <p style="font-size:12px;margin:4px 0 6px;color:#334155">Henüz yönetici şifresi tanımlanmamış. En az 6 karakterli şifreni belirlediğinde sadece senin göreceğin özel bir <b>Kurtarma Kodu</b> da otomatik oluşturulur.</p>
+          <input id="kurulumSifreInput" placeholder="Yeni yonetici sifresi (en az 6 karakter)" type="password" style="margin-top:4px">
+          <input id="kurulumSifreTekrar" placeholder="Sifreyi tekrar yaz" type="password">
+          <button class="btn g" type="button" onclick="yoneticiIlkKurulum()">YONETICI SIFRESINI OLUSTUR</button>
+        </div>
+        <div id="yoneticiGirisKutusu">
+          <input id="yoneticiSifreInput" placeholder="Yonetici sifreni yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiGiris()">
+          <button class="btn" type="button" onclick="yoneticiGiris()">YONETICI GIRISI</button>
+        </div>
+        <div id="yoneticiKurtarmaKutusu" style="display:none;background:#FEF3C7;border:2px solid #F59E0B;padding:12px;border-radius:12px;margin-top:10px;text-align:left;color:#0f172a">
+          <b style="color:#92400e">🔑 Yönetici Şifre Kurtarma</b>
+          <p style="font-size:12px;margin:4px 0 6px;color:#475569">Yönetici panelinden aldığın gizli kurtarma kodunu ve yeni şifreni gir.</p>
+          <input id="kurtarmaKoduInput" placeholder="Kurtarma kodu (Orn: KRT-XXXX-XXXX-XXXX)" style="margin-top:4px">
+          <input id="kurtarYeniSifre" placeholder="Yeni yonetici sifresi (en az 6 karakter)" type="password">
+          <input id="kurtarYeniSifreTekrar" placeholder="Yeni sifreni tekrar yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiKurtarGonder()">
+          <button class="btn g" type="button" onclick="yoneticiKurtarGonder()">SIFREYI KURTAR VE GIR</button>
+          <button class="btn" type="button" style="background:#64748b" onclick="yoneticiKurtarKapat()">Geri Don</button>
+          <p id="kurtarmaHata" style="font-weight:bold;margin:6px 0 0;font-size:13px"></p>
+        </div>
+        <p id="yoneticiHata" style="color:#ef4444;font-weight:bold;margin:6px 0 0"></p>
       </div>
-      <hr>
-      <p ondblclick="yoneticiKurtarAc()" style="user-select:none">2.Yol - Yonetici</p>
-      <div id="yoneticiKurulumKutusu" style="display:none;background:#E8FFF5;border:2px solid #00C9A7;padding:12px;border-radius:12px;margin-bottom:10px;text-align:left">
-        <b style="color:#0f766e">🔐 İlk Kurulum: Yönetici Şifreni Belirle</b>
-        <p style="font-size:12px;margin:4px 0 6px;color:#334155">Henüz yönetici şifresi tanımlanmamış. En az 6 karakterli şifreni belirlediğinde sadece senin göreceğin özel bir <b>Kurtarma Kodu</b> da otomatik oluşturulur.</p>
-        <input id="kurulumSifreInput" placeholder="Yeni yonetici sifresi (en az 6 karakter)" type="password" style="margin-top:4px">
-        <input id="kurulumSifreTekrar" placeholder="Sifreyi tekrar yaz" type="password">
-        <button class="btn g" type="button" onclick="yoneticiIlkKurulum()">YONETICI SIFRESINI OLUSTUR</button>
-      </div>
-      <div id="yoneticiGirisKutusu">
-        <input id="yoneticiSifreInput" placeholder="Yonetici sifreni yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiGiris()">
-        <button class="btn" type="button" onclick="yoneticiGiris()">YONETICI GIRISI</button>
-      </div>
-      <div id="yoneticiKurtarmaKutusu" style="display:none;background:#FEF3C7;border:2px solid #F59E0B;padding:12px;border-radius:12px;margin-top:10px;text-align:left">
-        <b style="color:#92400e">🔑 Yönetici Şifre Kurtarma</b>
-        <p style="font-size:12px;margin:4px 0 6px;color:#475569">Yönetici panelinden aldığın gizli kurtarma kodunu ve yeni şifreni gir.</p>
-        <input id="kurtarmaKoduInput" placeholder="Kurtarma kodu (Orn: KRT-XXXX-XXXX-XXXX)" style="margin-top:4px">
-        <input id="kurtarYeniSifre" placeholder="Yeni yonetici sifresi (en az 6 karakter)" type="password">
-        <input id="kurtarYeniSifreTekrar" placeholder="Yeni sifreni tekrar yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiKurtarGonder()">
-        <button class="btn g" type="button" onclick="yoneticiKurtarGonder()">SIFREYI KURTAR VE GIR</button>
-        <button class="btn" type="button" style="background:#64748b" onclick="yoneticiKurtarKapat()">Geri Don</button>
-        <p id="kurtarmaHata" style="font-weight:bold;margin:6px 0 0;font-size:13px"></p>
-      </div>
-      <p id="yoneticiHata" style="color:red;font-weight:bold"></p>
     </div>
   </div>
 
   <header>
-    <h1>Mert ile Ingilizce Ogreniyorum</h1>
-    <p>Seviye: <b id="seviyeAd">A1</b> | Puan: <span id="puan">0</span> | Seri: <span id="seri">0</span> gun</p>
-    <p id="gununKelimesiUst" style="background:rgba(255,255,255,.25);padding:8px;border-radius:10px;margin:6px 0 0">Gunun Kelimesi yukleniyor...</p>
-    <button id="sesUstBtn" class="btn" type="button" onclick="sesAcKapaIstegim()" style="background:#fff;color:#6C5CE7;width:auto;padding:8px 16px;margin-top:8px">🔊 SES: ACIK - Bas Kapat</button>
-    <p id="sesDurumUst" style="font-size:12px;margin:4px 0">Ses: Acik</p>
-    <div style="margin-top:8px">
-      <button type="button" id="ustMod-tr-eng" onclick="setMod('tr-eng')" style="background:#fff;color:#000;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">🇹🇷 TR → ENG</button>
-      <button type="button" id="ustMod-eng-tr" onclick="setMod('eng-tr')" style="background:#0f172a;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">🇬🇧 ENG → TR</button>
-      <button type="button" id="ustMod-eng-eng" onclick="setMod('eng-eng')" style="background:#22c55e;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">📘 ENG → ENG</button>
+    <button type="button" class="ust-kose-ikon sol no-print" onclick="goster('sayfa1')" title="Ana Sayfa &amp; Yol Haritası">
+      <img src="/pwa-512x512.png" alt="Mert ile İngilizce Logo">
+    </button>
+    <div class="header-merkez">
+      <div class="tema-bar no-print">
+        <button type="button" id="temaBtn-modern" class="tema-btn aktif" onclick="temaSec('modern')">✨ Modern Görünüm</button>
+        <button type="button" id="temaBtn-dark" class="tema-btn" onclick="temaSec('dark')">🌙 Gece Modu</button>
+        <button type="button" id="temaBtn-classic" class="tema-btn" onclick="temaSec('classic')">🌤️ Klasik Görünüm</button>
+      </div>
+      <h1 style="margin:4px 0">Mert ile İngilizce Öğreniyorum</h1>
+      <p style="margin:4px 0;font-variant-numeric:tabular-nums">Seviye: <b id="seviyeAd">A1</b> · Puan: <span id="puan">0</span> XP · Seri: <span id="seri">0</span> gün</p>
+      <div class="xp-kapsul">
+        <div class="xp-ust">
+          <span id="rutbeAd">🌱 Acemi</span>
+          <span id="xpSonraki">0 / 100 XP</span>
+        </div>
+        <div class="xp-bar-dis"><div id="xpDolgu" class="xp-bar-ic"></div></div>
+      </div>
+      <p id="gununKelimesiUst" style="background:rgba(255,255,255,.18);padding:8px 12px;border-radius:10px;margin:8px auto 0;max-width:560px">Gunun Kelimesi yukleniyor...</p>
+      <button id="sesUstBtn" class="btn" type="button" onclick="sesAcKapaIstegim()" style="background:#fff;color:#4f46e5;width:auto;padding:8px 16px;margin-top:8px">🔊 SES: ACIK - Bas Kapat</button>
+      <p id="sesDurumUst" style="font-size:12px;margin:4px 0">Ses: Acik</p>
+      <div style="margin-top:8px">
+        <button type="button" id="ustMod-tr-eng" onclick="setMod('tr-eng')" style="background:#fff;color:#000;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">🇹🇷 TR → ENG</button>
+        <button type="button" id="ustMod-eng-tr" onclick="setMod('eng-tr')" style="background:#0f172a;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">🇬🇧 ENG → TR</button>
+        <button type="button" id="ustMod-eng-eng" onclick="setMod('eng-eng')" style="background:#22c55e;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">📘 ENG → ENG</button>
+      </div>
+      <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+        <button id="pwaKurBtn" class="btn g" type="button" onclick="pwaKurTikla()" style="width:auto;padding:8px 16px;margin-top:0;background:#0f172a">📲 Telefona Kur (PWA)</button>
+        <button class="btn y" type="button" onclick="goster('sayfa12')" style="width:auto;padding:8px 16px;margin-top:0">📖 Kullanım Kılavuzu</button>
+        <button class="btn kirmizi" type="button" onclick="cikisYap()" style="width:auto;padding:8px 18px;margin-top:0">CIKIS YAP</button>
+      </div>
     </div>
-    <div style="margin-top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
-      <button id="pwaKurBtn" class="btn g" type="button" onclick="pwaKurTikla()" style="width:auto;padding:8px 16px;margin-top:0;background:#0f172a">📲 Telefona Kur (PWA)</button>
-      <button class="btn y" type="button" onclick="goster('sayfa12')" style="width:auto;padding:8px 16px;margin-top:0">📖 Kullanım Kılavuzu</button>
-      <button class="btn kirmizi" type="button" onclick="cikisYap()" style="width:auto;padding:8px 18px;margin-top:0">CIKIS YAP</button>
-    </div>
+    <button type="button" class="ust-kose-ikon sag no-print" onclick="goster('sayfa4')" title="AI Öğretmen Emma">
+      <img src="/pwa-512x512.png" alt="Mert ile İngilizce Logo">
+    </button>
   </header>
 
   <div id="offlineBanner" class="no-print" style="display:none;position:fixed;left:14px;bottom:14px;z-index:9998;background:#f59e0b;color:#0f172a;padding:10px 14px;border-radius:12px;font-weight:bold;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)">
@@ -131,10 +349,21 @@
   </div>
 
   <div id="pwaModal" class="no-print" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.65);align-items:center;justify-content:center;padding:16px">
-    <div style="background:#fff;width:100%;max-width:420px;padding:22px;border-radius:18px;text-align:left;color:#0f172a">
-      <h3 style="margin-top:0;color:#6C5CE7">📲 Telefona Uygulama Olarak Kur (PWA)</h3>
+    <div style="background:var(--card);width:100%;max-width:420px;padding:22px;border-radius:18px;text-align:left;color:var(--text);border:1px solid var(--border)">
+      <h3 style="margin-top:0;color:var(--accent)">📲 Telefona Uygulama Olarak Kur (PWA)</h3>
       <div id="pwaModalIcerik" style="line-height:1.6;font-size:14px"></div>
       <button class="btn g" type="button" onclick="pwaModalKapat()">Anladım, Kapat</button>
+    </div>
+  </div>
+
+  <div id="cikisOnayModal" class="no-print" style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.65);align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--card);width:100%;max-width:380px;padding:22px;border-radius:18px;text-align:center;color:var(--text);border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.35)">
+      <h3 style="margin-top:0">Çıkış Yapılsın mı?</h3>
+      <p style="font-size:14px;color:var(--muted);line-height:1.5">Oturumun kapatılacak ve giriş ekranına dönülecek. İlerlemen tarayıcında kayıtlı kalır.</p>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn" type="button" style="flex:1;margin:0;background:#64748b" onclick="cikisIptal()">İptal</button>
+        <button class="btn kirmizi" type="button" style="flex:1;margin:0" onclick="cikisOnayla()">Evet, Çıkış Yap</button>
+      </div>
     </div>
   </div>
 
@@ -158,6 +387,7 @@
     <button onclick="goster('sayfa3')" id="b-sayfa3">3-Zamanlar</button>
     <button onclick="goster('sayfa4')" id="b-sayfa4">4-Emma</button>
     <button onclick="goster('sayfa5')" id="b-sayfa5">5-Test</button>
+    <button onclick="goster('sayfa13')" id="b-sayfa13">⚡ Hız Yarışı</button>
     <button onclick="goster('sayfa6')" id="b-sayfa6">6-YDS</button>
     <button onclick="goster('sayfa7')" id="b-sayfa7">7-Dikte</button>
     <button onclick="goster('sayfa8')" id="b-sayfa8">8-Telaffuz</button>
@@ -167,26 +397,164 @@
   </nav>
 
   <div id="sayfa1" class="card aktif">
-    <h2>1 - SEVIYE SEC</h2>
-    <button class="btn" type="button" onclick="seviyeSec('A1')">A1 - Baslangic</button>
-    <button class="btn" type="button" onclick="seviyeSec('A2')">A2 - Temel</button>
-    <button class="btn" type="button" onclick="seviyeSec('B1')">B1 - Orta</button>
-    <button class="btn" type="button" onclick="seviyeSec('B2')">B2 - Orta Ustu</button>
-    <button class="btn" type="button" onclick="seviyeSec('C1')">C1 - Ileri</button>
-    <button class="btn" type="button" onclick="seviyeSec('C2')">C2 - Usta</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">1 — Seviyeni Seç &amp; Günlük Plan</h2>
+      <button class="btn y" type="button" style="width:auto;margin:0;padding:9px 14px;font-size:13px" onclick="baslatSeviyeTespit()">🧭 2 Dk Seviye Tespit Sınavı</button>
+    </div>
+
+    <div id="seviyeTespitAlani" class="box" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b id="tespitBaslik">🧭 Seviye Tespit Sınavı (Soru 1/8)</b>
+        <button type="button" onclick="kapatSeviyeTespit()" style="background:none;border:0;color:var(--muted);cursor:pointer;font-weight:bold">✕ Kapat</button>
+      </div>
+      <p id="tespitSoruMetin" style="font-weight:700;margin:10px 0"></p>
+      <div id="tespitSecenekler"></div>
+      <div id="tespitSonucAlani" style="margin-top:10px"></div>
+    </div>
+
+    <div id="seviyeKartIzgara" class="seviye-izgara">
+      <button type="button" class="sev-kart" id="sevKart-A1" onclick="seviyeSec('A1')">
+        <span class="sev-etiket" id="sevEtiket-A1"></span>
+        <div class="sev-kod" style="color:#059669">A1</div>
+        <div class="sev-ad">Başlangıç</div>
+        <div class="sev-alt" id="sevBilgi-A1">0/10 Test · 0/5 YDS</div>
+        <div class="sev-bar-dis"><div class="sev-bar-ic" id="sevBar-A1" style="background:#059669"></div></div>
+      </button>
+      <button type="button" class="sev-kart" id="sevKart-A2" onclick="seviyeSec('A2')">
+        <span class="sev-etiket" id="sevEtiket-A2"></span>
+        <div class="sev-kod" style="color:#0284c7">A2</div>
+        <div class="sev-ad">Temel</div>
+        <div class="sev-alt" id="sevBilgi-A2">0/10 Test · 0/5 YDS</div>
+        <div class="sev-bar-dis"><div class="sev-bar-ic" id="sevBar-A2" style="background:#0284c7"></div></div>
+      </button>
+      <button type="button" class="sev-kart" id="sevKart-B1" onclick="seviyeSec('B1')">
+        <span class="sev-etiket" id="sevEtiket-B1"></span>
+        <div class="sev-kod" style="color:#7c3aed">B1</div>
+        <div class="sev-ad">Orta</div>
+        <div class="sev-alt" id="sevBilgi-B1">0/10 Test · 0/5 YDS</div>
+        <div class="sev-bar-dis"><div class="sev-bar-ic" id="sevBar-B1" style="background:#7c3aed"></div></div>
+      </button>
+      <button type="button" class="sev-kart" id="sevKart-B2" onclick="seviyeSec('B2')">
+        <span class="sev-etiket" id="sevEtiket-B2"></span>
+        <div class="sev-kod" style="color:#d97706">B2</div>
+        <div class="sev-ad">Orta Üstü</div>
+        <div class="sev-alt" id="sevBilgi-B2">0/10 Test · 0/5 YDS</div>
+        <div class="sev-bar-dis"><div class="sev-bar-ic" id="sevBar-B2" style="background:#d97706"></div></div>
+      </button>
+      <button type="button" class="sev-kart" id="sevKart-C1" onclick="seviyeSec('C1')">
+        <span class="sev-etiket" id="sevEtiket-C1"></span>
+        <div class="sev-kod" style="color:#e11d48">C1</div>
+        <div class="sev-ad">İleri</div>
+        <div class="sev-alt" id="sevBilgi-C1">0/10 Test · 0/5 YDS</div>
+        <div class="sev-bar-dis"><div class="sev-bar-ic" id="sevBar-C1" style="background:#e11d48"></div></div>
+      </button>
+      <button type="button" class="sev-kart" id="sevKart-C2" onclick="seviyeSec('C2')">
+        <span class="sev-etiket" id="sevEtiket-C2"></span>
+        <div class="sev-kod" style="color:#4f46e5">C2</div>
+        <div class="sev-ad">Usta</div>
+        <div class="sev-alt" id="sevBilgi-C2">0/10 Test · 0/5 YDS</div>
+        <div class="sev-bar-dis"><div class="sev-bar-ic" id="sevBar-C2" style="background:#4f46e5"></div></div>
+      </button>
+    </div>
+
     <p id="aciklama" class="box">A1 secili</p>
-    <p id="secimOnay" style="color:green;font-weight:bold"></p>
+    <p id="secimOnay" style="color:#059669;font-weight:bold"></p>
+
+    <div id="yolHaritasiKutu" class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">🗺️ Başarı Yol Haritası — Önce Neye Çalışmalı, Ne Zaman Test Yapmalı?</h3>
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">Önerilen Sıra: Kelime → Zamanlar/Gramer → Deyim &amp; Konuşma → Test</span>
+      </div>
+      <div id="yolHaritasiOneri" class="yol-oneri">
+        <b>🧭 Sıradaki Önerilen Adım:</b> Önce <b>1-Seviye</b>ni seç, ardından <b>2-Kelime</b> ile temel kelimeleri gör.
+      </div>
+      <div class="yol-izgara">
+        <div class="yol-adim" id="yolAdim-1">
+          <div>
+            <div class="yol-baslik"><span class="yol-no">1</span><span>Seviye Belirle</span><span class="yol-sure">1-2 dk</span></div>
+            <p class="yol-aciklama">Seviyeni bilmiyorsan önce 2 dakikalık tespit sınavını çöz; tüm kelimeler, gramer ve testler buna göre ayarlanır.</p>
+          </div>
+          <div class="yol-btn-grup">
+            <button type="button" class="yol-btn sari" onclick="baslatSeviyeTespit()">🧭 Seviye Tespit Aç</button>
+          </div>
+        </div>
+        <div class="yol-adim" id="yolAdim-2">
+          <div>
+            <div class="yol-baslik"><span class="yol-no">2</span><span>Önce Kelime Çalış</span><span class="yol-sure">5 dk</span></div>
+            <p class="yol-aciklama"><b>Her zaman kelimeyle başla.</b> Kelime bilmeden zamanlar ve makaleler anlaşılmaz. 5–10 kelime + Eş/Zıt kartı çalış.</p>
+          </div>
+          <div class="yol-btn-grup">
+            <button type="button" class="yol-btn yesil" onclick="goster('sayfa2')">📚 2-Kelime'ye Git</button>
+          </div>
+        </div>
+        <div class="yol-adim" id="yolAdim-3">
+          <div>
+            <div class="yol-baslik"><span class="yol-no">3</span><span>Zamanlar &amp; Gramer</span><span class="yol-sure">5 dk</span></div>
+            <p class="yol-aciklama">Kelimeden sonra cümle kurmayı öğren: zaman çizelgesi, formüller, sık hatalar ve konu sonu 3 soruluk mini alıştırmayı çöz.</p>
+          </div>
+          <div class="yol-btn-grup">
+            <button type="button" class="yol-btn" onclick="goster('sayfa3')">⏱️ 3-Zamanlar'a Git</button>
+          </div>
+        </div>
+        <div class="yol-adim" id="yolAdim-4">
+          <div>
+            <div class="yol-baslik"><span class="yol-no">4</span><span>Deyim, Konuşma &amp; Okuma</span><span class="yol-sure">4 dk</span></div>
+            <p class="yol-aciklama">Öğrendiğin kelimeleri pekiştir: aşağıdaki <b>Günün Deyimi</b>ni dinle, <b>Emma</b> ile konuş ya da 1 kısa hikaye oku.</p>
+          </div>
+          <div class="yol-btn-grup">
+            <button type="button" class="yol-btn" onclick="goster('sayfa4')">💬 4-Emma</button>
+            <button type="button" class="yol-btn yesil" onclick="goster('sayfa10')">📖 10-Hikaye</button>
+          </div>
+        </div>
+        <div class="yol-adim" id="yolAdim-5">
+          <div>
+            <div class="yol-baslik"><span class="yol-no">5</span><span>Ne Zaman Test Yapmalı?</span><span class="yol-sure">Ölçüm</span></div>
+            <p class="yol-aciklama">En az <b>10 kelime + 1 gramer</b> sonrası <b>5-Test</b> çöz. %70+ görünce <b>⚡ Hız Yarışı</b> &amp; <b>6-YDS</b>'ye geç. Yanlışlar otomatik <b>Akıllı Tekrar</b>'a gider.</p>
+          </div>
+          <div class="yol-btn-grup">
+            <button type="button" class="yol-btn" onclick="goster('sayfa5')">📝 5-Test</button>
+            <button type="button" class="yol-btn sari" onclick="goster('sayfa6')">🎓 6-YDS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gunlukGorevKutu" class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">🎯 Günlük 3 Mini Görev</h3>
+        <span id="gorevOzetSay" style="font-size:12px;font-weight:700;color:var(--muted)">0/3 tamamlandı (+50 Bonus XP)</span>
+      </div>
+      <div class="yds-bar-dis" style="height:8px;margin-top:8px"><div id="gorevBarIc" class="yds-bar-ic"></div></div>
+      <div id="gunlukGorevListe"></div>
+    </div>
+
+    <div id="gununDeyimiKutu" class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">🎬 Günün Deyimi &amp; Kalıbı</h3>
+        <span id="deyimSeviye" style="font-size:12px;font-weight:700;color:var(--muted)">B1</span>
+      </div>
+      <div id="deyimBaslik" style="font-size:20px;font-weight:800;margin-top:8px;color:var(--accent)">Break the ice</div>
+      <div id="deyimAnlam" style="font-weight:700;margin-top:3px">Buzları eritmek</div>
+      <p id="deyimAciklama" style="font-size:13px;color:var(--muted);margin:5px 0"></p>
+      <div id="deyimOrnek" style="font-size:13px;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--border)"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" type="button" style="flex:1;min-width:110px;margin:0" onclick="gununDeyimiDinle()">🔊 Dinle</button>
+        <button id="deyimOgrendimBtn" class="btn g" type="button" style="flex:1;min-width:130px;margin:0" onclick="gununDeyimiOgrendim()">✅ Öğrendim (+10 XP)</button>
+        <button class="btn y" type="button" style="flex:1;min-width:120px;margin:0" onclick="sonrakiDeyim()">Sonraki Deyim →</button>
+      </div>
+    </div>
+
     <div class="box">
       <h3>🔁 Akilli Tekrar</h3>
       <p id="tekrarOzet">Henuz tekrar yok</p>
       <button class="btn g" type="button" onclick="tekrarBaslat()">Bugun Tekrar Var mi? Bak</button>
     </div>
     <div class="box">
-      <h3>Gunluk Serin</h3>
-      <p>Seri: <b id="seri2">0</b> gun | Puan: <b id="puan2">0</b></p>
+      <h3>Gunluk Serin &amp; Hız Rekoru</h3>
+      <p>Seri: <b id="seri2">0</b> gun · Puan: <b id="puan2">0</b> XP · ⚡ Hız Rekoru: <b id="hizRekorOzet">0</b></p>
       <p id="rozet">Rozet: -</p>
     </div>
-    <div class="box" style="background:#FFF9E6;border:2px solid #FFA502">
+    <div class="box" style="background:#FFF9E6;border:1.5px solid #FFA502">
       <h3>💾 İlerleme Yedeği (Başka Cihaza Taşı)</h3>
       <p style="font-size:13px;margin:4px 0 8px">Puanını, serini, Akıllı Tekrar listeni ve sertifikalarını tek dosya olarak indirip başka tarayıcıya aktarabilirsin.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -196,10 +564,12 @@
       <input id="yedekDosyaInput" type="file" accept=".json,application/json" style="display:none" onchange="ilerlemeYukle(event)">
       <p id="yedekDurum" style="font-size:13px;font-weight:bold;margin:6px 0 0"></p>
     </div>
-    <button class="btn g" type="button" onclick="goster('sayfa2')">Kelimeye Git</button>
-    <button class="btn y" type="button" onclick="sesTesti()">Ses Test Et</button>
-    <button class="btn" type="button" onclick="sesAcKapaIstegim()" id="sesBtn1">🔊 Ses: Acik</button>
-    <button class="btn kirmizi" type="button" onclick="cikisYap()">CIKIS YAP</button>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px">
+      <button class="btn g" type="button" style="margin:0" onclick="goster('sayfa2')">📚 Kelimeye Git</button>
+      <button class="btn" type="button" style="margin:0" onclick="goster('sayfa13')">⚡ 60s Hız Yarışı</button>
+      <button class="btn y" type="button" style="margin:0" onclick="sesTesti()">🔊 Ses Test Et</button>
+      <button class="btn" type="button" style="margin:0" onclick="sesAcKapaIstegim()" id="sesBtn1">🔊 Ses: Acik</button>
+    </div>
   </div>
 
   <div id="sayfa2" class="card">
@@ -291,12 +661,17 @@
 
   <div id="sayfa5" class="card">
     <h2>5 - Seviye Testi</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <span id="testSetBilgi" style="background:#EEF2FF;color:#3730A3;padding:6px 12px;border-radius:10px;font-weight:bold;font-size:13px">A1 • Test 1 / 10</span>
+      <span style="font-size:13px;color:#475569">Her seviyede <b>10 farklı, tekrarsız</b> 10 soruluk test</span>
+    </div>
+    <div id="testSecici" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px"></div>
     <p>Soru <span id="soruNo">1/10</span> | Dogru: <span id="dogruSay">0</span></p>
     <p id="soru" style="font-weight:bold"></p>
     <div id="secenekler"></div>
     <p id="sonuc" style="font-weight:bold"></p>
     <button class="btn" type="button" onclick="sonrakiSoru()">Sonraki Soru</button>
-    <button class="btn y" type="button" onclick="yeniKarisikTest()">Yeni Test Olustur</button>
+    <button id="yeniTestBtn" class="btn y" type="button" onclick="yeniKarisikTest()">Yeni Test Olustur (Siradaki Test)</button>
   </div>
 
   <div id="sayfa6" class="card">
@@ -310,7 +685,12 @@
       <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('C1')">C1</button>
       <button class="btn" type="button" style="width:30%" onclick="ydsSeviyeSec('C2')">C2</button>
     </div>
-    <button class="btn g" type="button" onclick="ydsYeniTest()">YDS Sınavını Başlat (25 Soru — Gerçek Sınav Formatı)</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px">
+      <span id="ydsDenemeBilgi" style="background:#EEF2FF;color:#3730A3;padding:6px 12px;border-radius:10px;font-weight:bold;font-size:13px">A1 • Deneme 1 / 5</span>
+      <span style="font-size:13px;color:#475569">İnternetsiz <b>5 farklı, tekrarsız</b> 25 soruluk YDS denemesi</span>
+    </div>
+    <div id="ydsDenemeSecici" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px"></div>
+    <button id="ydsYeniTestBtn" class="btn g" type="button" onclick="ydsYeniTest()">YDS Sınavını Başlat (25 Soru — Deneme 1)</button>
     <button class="btn" type="button" style="background:#0f172a" onclick="ydsAiYeniTest()">✨ AI ile Yeni 25 Soruluk YDS Sınavı Üret</button>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
       <button id="ydsZamanModBtn" class="btn y" type="button" style="flex:1;margin-top:0" onclick="ydsZamanModuDegistir()">⏱️ Sınav Süresi: Süresiz (45 dk Sayacı Aç)</button>
@@ -340,6 +720,13 @@
       <h3>🔁 Akilli Tekrar (Yanlislarin Aninda Buraya Duser)</h3>
       <p id="tekrarOzet2">Yukleniyor...</p>
       <div id="tekrarAlani" style="display:none">
+        <div id="tekrarPasajKutu" class="box" style="display:none;background:#FFF9E6;border:1.5px solid #FFA502;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <b id="tekrarPasajBaslik" style="font-size:15px">📖 İlgili Makale / Paragraf</b>
+            <button type="button" onclick="tekrarPasajDinle()" style="border:0;background:#5b4ce6;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:12px">🔊 Metni Dinle</button>
+          </div>
+          <div id="tekrarPasajMetin" style="line-height:1.65;margin-top:8px;white-space:pre-line;font-size:14px"></div>
+        </div>
         <p id="tekrarSoru" style="font-weight:bold"></p>
         <div id="tekrarSecenek"></div>
         <p id="tekrarSonuc" style="font-weight:bold"></p>
@@ -362,7 +749,7 @@
     <p>Seviyen: <b id="dikteSeviye">A1</b> - Kelime: <span id="dikteNo">1/10</span></p>
     <div style="display:flex;gap:6px;margin-bottom:8px">
       <button class="btn" type="button" style="flex:1;margin-top:0" onclick="dikteKaynakSec('seviye')">Seviye Kelimeleri</button>
-      <button class="btn" type="button" style="flex:1;margin-top:0;background:#0f172a" onclick="dikteKaynakSec('genel')">Genel Sozluk (11.000+)</button>
+      <button class="btn" type="button" style="flex:1;margin-top:0;background:#0f172a" onclick="dikteKaynakSec('genel')">Genel Sozluk (5.150+)</button>
     </div>
     <div style="display:flex;gap:6px">
       <button class="btn y" type="button" style="flex:1" onclick="dikteDinle(false)">🔊 Kelimeyi Dinle</button>
@@ -412,6 +799,30 @@
     <div id="hikayeListesi"></div>
   </div>
 
+  <div id="sayfa13" class="card">
+    <h2>⚡ 60 Saniye Hız Yarışı (Kelime Düellosu)</h2>
+    <p class="box">60 saniye içinde karşına çıkan kelimelerin anlamını en hızlı şekilde seç! Üst üste doğru bildikçe kombo çarpanı (<b>1x → 4x</b>) artar ve kişisel rekorun kaydedilir.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <button type="button" id="hizKaynakBtn-seviye" class="btn" style="flex:1;margin:0" onclick="hizKaynakSec('seviye')">Seçili Seviye (<span id="hizSeviyeLabel">A1</span>)</button>
+      <button type="button" id="hizKaynakBtn-genel" class="btn y" style="flex:1;margin:0" onclick="hizKaynakSec('genel')">Tüm 5.150+ Sözlük</button>
+    </div>
+    <div class="hiz-ust">
+      <div class="hiz-stat">⏱️ Kalan Süre<b id="hizSure">60s</b></div>
+      <div class="hiz-stat">⭐ Skor<b id="hizSkor">0</b></div>
+      <div class="hiz-stat">🔥 Kombo<b id="hizKombo">x1</b></div>
+      <div class="hiz-stat">🏆 Rekor<b id="hizRekor">0</b></div>
+    </div>
+    <div class="yds-bar-dis"><div id="hizBarIc" class="yds-bar-ic" style="width:100%"></div></div>
+    <button id="hizBaslatBtn" class="btn g" type="button" onclick="hizYarisiBaslat()">⚡ 60 Saniye Yarışını Başlat</button>
+    <div id="hizOyunAlani" class="box" style="display:none;text-align:center">
+      <div id="hizSoruYonu" style="font-size:12px;color:var(--muted);font-weight:700">İngilizce → Türkçe</div>
+      <div id="hizKelime" style="font-size:28px;font-weight:800;margin:10px 0;color:var(--accent)">Resilient</div>
+      <div id="hizSecenekler" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:10px"></div>
+      <p id="hizGeriBildirim" style="font-weight:700;margin:10px 0 0;min-height:22px"></p>
+    </div>
+    <div id="hizBitisAlani" class="box" style="display:none;text-align:center"></div>
+  </div>
+
   <div id="sayfa11" class="card">
     <h2>11 - DAVETIYE - SADECE YONETICI</h2>
     <button class="btn g" type="button" onclick="goster('sayfa1')">🚀 DERSLERE GİT / SİTEYİ GÖR</button>
@@ -424,14 +835,15 @@
     <p id="davetBilgi" style="font-weight:bold;text-align:center"></p>
     <div class="box" style="background:#E8FFF5;border:2px solid #00C9A7">
       <h3>GONDER</h3>
-      <input id="davetTelefon" placeholder="Telefon">
+      <input id="davetTelefon" placeholder="Telefon" oninput="whatsappLinkGuncelle()">
       <input id="davetMail" placeholder="E-posta" type="email">
       <button class="btn y" type="button" onclick="paylasKopyala()">KODU KOPYALA</button>
-      <button class="btn g" type="button" onclick="paylasWhatsApp()">WhatsApp ile Gonder</button>
+      <a id="whatsappLinkBtn" class="btn g" href="#" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;box-sizing:border-box" onclick="return whatsappLinkTikla()">💬 WhatsApp Baglantisini Ac</a>
       <button class="btn" type="button" style="background:#25D366" onclick="paylasSms()">SMS ile Gonder</button>
       <button class="btn" type="button" onclick="paylasMail()">Mail ile Gonder</button>
       <p id="paylasSonuc" style="font-weight:bold;text-align:center"></p>
     </div>
+    <button class="btn" type="button" style="background:#0f172a" onclick="davetListesiniGoster()">🔄 Giriş &amp; Cihaz Kayıtlarını Yenile</button>
     <div id="davetListesi" class="box"></div>
     <button class="btn" type="button" onclick="davetListesiniTemizle()">Liste Bozuksa Temizle</button>
     <div id="davetQrAlani" style="display:none" class="box">
@@ -468,89 +880,83 @@
 
   <div id="sayfa12" class="card">
     <h2>📖 Kullanım Kılavuzu — Mert ile İngilizce Nasıl Kullanılır?</h2>
-    <p class="box" style="background:#E8FFF5;border-left:4px solid #00C9A7">
-      Hoş geldin! Bu uygulama <b>A1’den C2’ye</b> kadar kelime, dil bilgisi, yapay zeka ile konuşma, gerçek 25 soruluk YDS pratiği, dikte, telaffuz ve hikaye okuma becerilerini tek yerde toplar.
+    <p class="box" style="background:#E8FFF5">
+      Hoş geldin! Bu uygulama <b>A1’den C2’ye</b> kadar kelime, dil bilgisi, yapay zeka ile konuşma, gerçek 25 soruluk YDS pratiği, hız yarışı, dikte, telaffuz ve hikaye okuma becerilerini tek yerde toplar.
     </p>
 
-    <div class="box" style="background:#fff;border:1px solid #e2e8f0">
-      <h3>1. Giriş, Seviye ve 3 Yönlü Sözlük Modları</h3>
-      <ul style="line-height:1.6;padding-left:20px">
-        <li><b>Giriş:</b> Öğrenciler davetiye koduyla (veya kodu boş bırakıp misafir olarak) girebilir. Yöneticiler kendi şifresiyle giriş yapıp <b>11-Davetiye</b> sekmesinden <code>MRT-</code> davetiyeleri ve QR kodları üretebilir.</li>
-        <li><b>Üstteki 3 Dil Modu:</b> <b>🇹🇷 TR → ENG</b> (Türkçeden İngilizceye), <b>🇬🇧 ENG → TR</b> (İngilizceden Türkçeye) ve <b>📘 ENG → ENG</b> (İngilizce açıklama). Bu seçimler hem <b>2-Kelime</b> içindeki hızlı sözlüğü hem de <a href="sozluk.html"><b>11.200+ kelimelik Sözlük</b></a> sayfasını anında günceller.</li>
-        <li><b>İlerleme Yedeği (1-Seviye):</b> <i>"💾 İlerlemeni İndir"</i> ile puanını, serini, Akıllı Tekrar listeni ve sertifikalarını JSON dosyası olarak kaydedip başka bir cihaza aktarabilirsin.</li>
+    <div class="box">
+      <h3>1. Giriş, Görünüm Seçenekleri ve Akıllı Başlangıç</h3>
+      <ul style="line-height:1.65;padding-left:20px">
+        <li><b>3 Görünüm Seçeneği (Üst Bar &amp; Giriş):</b> Tek dokunuşla <b>✨ Modern Görünüm</b>, <b>🌙 Gece Modu</b> veya alışık olduğun <b>🌤️ Klasik Görünüm</b> arasında geçiş yapabilirsin; seçimin tarayıcında otomatik saklanır.</li>
+        <li><b>Davetiye &amp; 3 Cihaz Kuralı:</b> Öğrenciler yöneticinin oluşturduğu geçerli <code>MRT-</code> davetiye koduyla girebilir (misafir girişi kapalıdır). Her kod en fazla <b>3 farklı cihazda</b> (telefon, tablet, bilgisayar) çalışır; yönetici <b>11-Davetiye</b> sekmesinden bağlanan cihazları görüp istediklerini silebilir.</li>
+        <li><b>Rütbe &amp; XP İlerleme Çubuğu:</b> Kazandığın puanlarla <b>Acemi → Çırak → Kaşif → YDS Avcısı → İngilizce Ustası</b> rütbelerine yükselirsin.</li>
+        <li><b>🎯 Günlük 3 Mini Görev &amp; Konfeti:</b> Her gün kelime, soru ve konuşma/deyim görevlerini tamamladığında <b>+50 Bonus XP</b> ve kutlama konfetisi açılır.</li>
+        <li><b>🧭 2 Dk Seviye Tespit Sınavı (1-Seviye):</b> Hangi seviyede olduğunu bilmiyorsan 8 soruluk hızlı tespit sınavıyla A1–C2 seviyeni ölçüp tek tuşla ayarlayabilirsin.</li>
+        <li><b>Üstteki 3 Dil Modu:</b> <b>🇹🇷 TR → ENG</b>, <b>🇬🇧 ENG → TR</b> ve <b>📘 ENG → ENG</b> seçimleri hem <b>2-Kelime</b> içindeki hızlı sözlüğü hem de <a href="sozluk.html"><b>5.150+ benzersiz kelimelik Sözlük</b></a> sayfasını anında günceller.</li>
+        <li><b>İlerleme Yedeği (1-Seviye):</b> <i>"💾 İlerlemeni İndir"</i> ile puanını, serini, rekorlarını, Akıllı Tekrar listeni ve sertifikalarını JSON dosyası olarak kaydedip başka bir cihaza aktarabilirsin.</li>
       </ul>
     </div>
 
-    <div class="box" style="background:#fff;border:1px solid #e2e8f0">
-      <h3>2. Modüller Rehberi (1’den 10’a)</h3>
-      <ul style="line-height:1.6;padding-left:20px">
-        <li><b>1-Seviye:</b> A1–C2 seviyeni seç. Tüm kelime listeleri, testler, dikte ve gramer konuları seçtiğin seviyeye göre güncellenir.</li>
+    <div class="box">
+      <h3>2. Modüller Rehberi (1’den 10’a + Hız Yarışı)</h3>
+      <ul style="line-height:1.65;padding-left:20px">
+        <li><b>1-Seviye &amp; Günün Deyimi:</b> Renkli <b>A1–C2 seviye kartlarından</b> seviyeni seç, seviye bazlı Test/YDS ilerlemeni gör ve her gün yeni bir <b>İngilizce Deyim &amp; Kalıp</b> dinleyip +10 XP kazan.</li>
         <li><b>2-Kelime:</b> Her seviyede 20 temel kelime + <b>Eş/Zıt Anlam Kartları</b>, 10 soruluk <b>Eş mi Zıt mı? Testi</b> ve yapay zeka destekli <b>3 Yönlü Aktif Sözlük</b> yer alır.</li>
         <li><b>3-Zamanlar:</b> 12 İngilizce zaman + YDS ileri yapıları, zaman çizelgeleri, formüller, sık yapılan hatalar, 3’er soruluk mini alıştırmalar ve aranabilir <b>Düzensiz Fiiller (V1-V2-V3) + Mini Quiz</b> içerir.</li>
-        <li><b>4-Emma (AI Öğretmen &amp; Mikrofon):</b>
-          <ul>
-            <li><b>🎙️ Mikrofon: AÇIK / KAPALI</b> butonuyla mikrofonu istediğin zaman açıp kapatabilirsin.</li>
-            <li><b>🎤 Bas ve Konuş</b> tuşuna basıp İngilizce konuş; bitince tekrar basarak Emma’ya gönder. Emma cevabını hem İngilizce hem Türkçe verir, hatalarını nazikçe düzeltir.</li>
-            <li><b>🐢 Yavaş / Normal</b>, <b>🔁 Tekrar Dinle</b> ve <b>🇹🇷 Türkçe Anlat</b> düğmeleriyle hızını ayarlayabilirsin.</li>
-          </ul>
-        </li>
-        <li><b>5-Test:</b> Seçtiğin seviyeye ve 11.200+ sözlükten gelen dinamik sorulara dayalı 10 soruluk karışık pratik testi.</li>
-        <li><b>6-YDS (Gerçek 25 Soruluk Sınav + Akıllı Tekrar):</b>
-          <ul>
-            <li>Her seviyede <b>Paragraf</b>, <b>Referans (Refer to)</b>, <b>Cloze Test (1)-(2)-(3)</b>, <b>Paragraf Tamamlama</b>, <b>Anlam Bozan Cümle</b>, <b>Kelime</b>, <b>Dil Bilgisi</b>, <b>Bağlaç</b>, <b>Diyalog</b>, <b>Çeviri</b> ve <b>Yakın Anlam</b> soruları bulunur.</li>
-            <li>İstersen <b>⏱️ 45 dk Sınav Sayacını</b> açarak gerçek sınav temposunda çözebilir veya <b>✨ AI ile Yeni 25 Soruluk YDS Sınavı Üret</b> tuşuyla sınırsız yeni deneme oluşturabilirsin.</li>
-            <li><b>🔁 Akıllı Tekrar:</b> Testlerde, YDS’de, diktede veya hikayelerde yanlış yaptığın her soru anında Akıllı Tekrar kuyruğuna düşer; 2 kez doğru bildiğinde listeden temizlenir.</li>
-          </ul>
-        </li>
-        <li><b>7-Dikte:</b> Kelimeyi normal veya <b>🐢 Yavaş</b> hızda dinle, yazıp kontrol et. İstersen 11.000+ kelimelik genel sözlükten rastgele dikte de açabilirsin.</li>
-        <li><b>8-Telaffuz:</b> <i>"🔊 Emma’yı Dinle"</i> ile doğru okunuşu duy, ardından <i>"🎤 Sen Söyle"</i> ile oku. Hem % benzerlik puanı alırsın hem de <b>AI Telaffuz Koçu</b> fonetik okunuşu ve Türkçe ipuçlarını gösterir.</li>
-        <li><b>9-Sertifika:</b> 25 soruluk YDS sınavından <b>70/100 ve üzeri</b> puan aldığında adını yazıp altın çerçeveli resmi sertifikanı yazdırabilir / PDF kaydedebilirsin.</li>
-        <li><b>10-Hikaye:</b> A1’den C2’ye 10 çok paragraflı hikaye, tek dokunuşla Türkçe çeviri, sesli dinleme ve her biri için 3 anlama sorusu içerir.</li>
+        <li><b>4-Emma (AI Öğretmen &amp; Mikrofon):</b> <b>🎙️ Mikrofon: AÇIK / KAPALI</b> ve <b>🎤 Bas ve Konuş</b> ile İngilizce konuş; Emma hem İngilizce hem Türkçe cevap verir, hatalarını düzeltir.</li>
+        <li><b>5-Test:</b> Seçtiğin seviyede 1’den 10’a kadar sıralı <b>10 farklı, tekrarsız 10 soruluk pratik testi</b> (A1–C2 toplam 600 özgün soru).</li>
+        <li><b>⚡ Hız Yarışı (60 Saniye):</b> Seçili seviyeden veya 5.150+ kelimelik sözlükten 60 saniyede en yüksek skoru topla; art arda doğru cevaplarda kombo çarpanı <b>4x</b>'e kadar çıkar.</li>
+        <li><b>6-YDS (Gerçek 25 Soruluk Sınav + Akıllı Tekrar):</b> Her seviyede <b>çevrimdışı bile çözülebilen 5 farklı</b> 25 soruluk deneme (toplam 30 deneme / 750 özgün YDS sorusu), 45 dk sınav sayacı ve sınırsız <b>✨ AI YDS Sınavı</b> içerir. Yanlış yaptığın sorular <b>🔁 Akıllı Tekrar</b> kuyruğuna eklenir ve 2 kez doğru bilince temizlenir.</li>
+        <li><b>7-Dikte &amp; 8-Telaffuz:</b> Kelimeleri normal veya 🐢 yavaş hızda dinleyip yazarak ya da mikrofona okuyarak <b>AI Telaffuz Koçu</b> geri bildirimi al.</li>
+        <li><b>9-Sertifika &amp; 10-Hikaye:</b> YDS’den 70+ alınca altın çerçeveli sertifika yazdır; A1–C2 arası 10 detaylı hikayeyi Türkçe çevirisi ve 3’er sorusuyla tamamla.</li>
       </ul>
     </div>
 
     <div class="box" style="background:#FFF9E6;border:2px solid #FFA502">
-      <h3>⏱️ Önerilen Günlük 15 Dakikalık Çalışma Planı</h3>
-      <ol style="line-height:1.6;padding-left:20px;margin-bottom:0">
-        <li><b>3 dk — Akıllı Tekrar:</b> Ana sayfadaki tekrar bildiriminden dünkü yanlışlarını temizle.</li>
-        <li><b>4 dk — 2-Kelime veya 3-Zamanlar:</b> 5 kart incele ya da 1 zaman/düzensiz fiil quizi çöz.</li>
-        <li><b>4 dk — 4-Emma veya 8-Telaffuz:</b> Mikrofonu açıp 3–4 cümle İngilizce konuş.</li>
-        <li><b>4 dk — 6-YDS veya 10-Hikaye:</b> Günde 5 YDS sorusu veya 1 kısa hikaye tamamla.</li>
+      <h3>🗺️ Doğru Çalışma Yol Haritası &amp; Ne Zaman Test Yapmalı?</h3>
+      <ol style="line-height:1.65;padding-left:20px;margin-bottom:0">
+        <li><b>Önce Seviye (1-Seviye):</b> <i>"2 Dk Seviye Tespit Sınavı"</i> ile seviyeni belirle; tüm modüller buna göre güncellenir.</li>
+        <li><b>Sonra Kelime (2-Kelime — 5 dk):</b> Çalışmaya daima kelime + Eş/Zıt kartlarıyla başla; kelime olmadan gramer ve okuma zorlaşır.</li>
+        <li><b>Ardından Zamanlar &amp; Gramer (3-Zamanlar — 5 dk):</b> Zaman çizelgesi, cümle formülü ve konu sonundaki 3 soruluk mini alıştırmayı tamamla.</li>
+        <li><b>Pekiştirme (Deyim + 4-Emma / 10-Hikaye — 4 dk):</b> Günün Deyimi’ni dinle, Emma ile 2–3 cümle konuş veya 1 hikaye okuyarak öğrendiklerini cümle içinde gör.</li>
+        <li><b>Ne Zaman Test Yapmalı?</b> En az <b>10 kelime + 1 zaman</b> çalıştıktan sonra <b>5-Test</b>’e gir. Başarın <b>%70+</b> olunca <b>⚡ Hız Yarışı</b> ve <b>6-YDS</b> denemelerine geç. YDS, Cloze Test veya Hikaye sorularında yanlış yaptıkların, <b>ilgili makale/parçasıyla birlikte</b> otomatik <b>🔁 Akıllı Tekrar</b>’a eklenir.</li>
       </ol>
     </div>
 
-    <div class="box" style="background:#fff;border:1px solid #e2e8f0">
-      <h3>3. 📲 Telefona Uygulama Olarak Kurma (PWA) &amp; Logo Örnekleri</h3>
-      <p style="font-size:14px;line-height:1.55">Bu uygulamayı Android (Chrome/Edge) ve iPhone (Safari) cihazlarına ana ekran uygulaması olarak kurabilirsin. Çevrimdışı olduğunda bile 5.150+ kelimelik sözlük, 12 zaman anlatımı, düzensiz fiiller, hikayeler ve 150 YDS sorusu çalışmaya devam eder.</p>
-      <button class="btn" type="button" style="background:#0f172a;margin-bottom:12px" onclick="pwaKurTikla()">📲 Şimdi Telefona Kur / Kurulum Rehberini Aç</button>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:8px">
-        <div style="text-align:center;background:#f8f7ff;padding:10px;border-radius:12px;border:1px solid #e2e8f0">
-          <img src="/src/assets/images/mert_pwa_logo_1_1797284541345.jpg" alt="Mert ile İngilizce Logo Örneği 1" referrerpolicy="no-referrer" style="width:100%;max-width:140px;border-radius:22px">
-          <div style="font-size:12px;font-weight:bold;margin-top:6px">Örnek 1: Kitap + M Amblemi</div>
-        </div>
-        <div style="text-align:center;background:#f8f7ff;padding:10px;border-radius:12px;border:1px solid #e2e8f0">
-          <img src="/src/assets/images/mert_pwa_logo_2_1797284542428.jpg" alt="Mert ile İngilizce Logo Örneği 2" referrerpolicy="no-referrer" style="width:100%;max-width:140px;border-radius:22px">
-          <div style="font-size:12px;font-weight:bold;margin-top:6px">Örnek 2: Konuşma + Sözlük</div>
-        </div>
-        <div style="text-align:center;background:#f8f7ff;padding:10px;border-radius:12px;border:1px solid #e2e8f0">
-          <img src="/src/assets/images/mert_pwa_logo_3_1797284542497.jpg" alt="Mert ile İngilizce Logo Örneği 3" referrerpolicy="no-referrer" style="width:100%;max-width:140px;border-radius:22px">
-          <div style="font-size:12px;font-weight:bold;margin-top:6px">Örnek 3: Baykuş Maskot</div>
+    <div class="box">
+      <h3>3. 📲 Telefona Uygulama Olarak Kurma (PWA)</h3>
+      <p style="font-size:14px;line-height:1.55">Bu uygulamayı Android (Chrome/Edge) ve iPhone (Safari) cihazlarına ana ekran uygulaması olarak kurabilirsin. Çevrimdışı olduğunda bile 5.150+ kelimelik sözlük, 12 zaman anlatımı, düzensiz fiiller, hikayeler, 600 pratik testi sorusu ve 30 tam YDS denemesi (750 soru) çalışmaya devam eder.</p>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);padding:12px;border-radius:14px;border:1.5px solid #00C9A7;margin-bottom:10px">
+        <img src="/pwa-192x192.png" alt="Mert ile İngilizce Uygulama İkonu" style="width:72px;height:72px;border-radius:18px;flex-shrink:0">
+        <div style="flex:1;min-width:180px">
+          <div style="font-size:13px;font-weight:800;color:#059669">✅ Mert ile İngilizce Uygulama İkonu</div>
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+            <a href="/pwa-512x512.png" download="mert-logo-512x512.png" style="font-size:11px;font-weight:bold;background:#5b4ce6;color:#fff;padding:6px 10px;border-radius:8px;text-decoration:none">📥 512px PNG</a>
+            <a href="/pwa-192x192.png" download="mert-logo-192x192.png" style="font-size:11px;font-weight:bold;background:#0f172a;color:#fff;padding:6px 10px;border-radius:8px;text-decoration:none">📥 192px PNG</a>
+          </div>
         </div>
       </div>
+      <button class="btn" type="button" style="background:#0f172a;margin-top:0" onclick="pwaKurTikla()">📲 Şimdi Telefona Kur / Kurulum Rehberini Aç</button>
     </div>
 
     <button class="btn g" type="button" onclick="goster('sayfa1')">🚀 Başlangıç Sayfasına Dön</button>
   </div>
 
   <div class="card aktif no-print" style="background:#FFF9E6;border:2px solid #FFA502">
-    <h2>NE YAPACAGIM?</h2>
-    <p>1. Giriş: Davetiye veya Yönetici | 2. Zamanlar &amp; Düzensiz Fiiller: <b>3-Zamanlar</b> | 3. AI Emma &amp; Mikrofon: <b>4-Emma</b> | 4. Gerçek 25 Soruluk YDS (Cloze + Paragraf + Süre): <b>6-YDS</b></p>
-    <button class="btn y" type="button" style="width:auto;padding:8px 16px;margin-top:4px" onclick="goster('sayfa12')">📖 Detaylı Kullanım Kılavuzunu Aç</button>
+    <h2>NE YAPACAGIM? (Çalışma Sırası)</h2>
+    <p>1. <b>Seviyeni Seç</b> (1-Seviye) → 2. <b>Önce Kelime Çalış</b> (2-Kelime) → 3. <b>Zamanlar &amp; Gramer</b> (3-Zamanlar) → 4. <b>Deyim &amp; Emma/Hikaye</b> → 5. Hazır olunca <b>5-Test / 6-YDS</b> çöz (yanlışların makalesiyle <b>Akıllı Tekrar</b>'a düşer).</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn y" type="button" style="width:auto;padding:9px 15px;margin:0" onclick="goster('sayfa12')">📖 Detaylı Kullanım Kılavuzunu Aç</button>
+      <button class="btn" type="button" style="width:auto;padding:9px 15px;margin:0" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆️ Yukarı Çık</button>
+      <button class="btn kirmizi" type="button" style="width:auto;padding:9px 15px;margin:0" onclick="cikisYap()">🚪 Çıkış Yap</button>
+    </div>
   </div>
 
   <script src="words.js"></script>
   <script src="yds-data.js"></script>
+  <script src="yds-data-extra.js"></script>
   <script src="app-data.js"></script>
+  <script src="test-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
