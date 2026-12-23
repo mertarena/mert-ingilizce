@@ -163,6 +163,27 @@
     body.theme-dark .sert{color:#1e293b}
     body.theme-dark a{color:#7dd3fc}
 
+    /* Admin Invite Tracking UI */
+    .davet-ozet-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;margin:10px 0}
+    .davet-ozet-kutu{background:var(--box);border:1px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center;font-variant-numeric:tabular-nums}
+    .davet-ozet-kutu b{display:block;font-size:20px;line-height:1.15;color:var(--text)}
+    .davet-ozet-kutu span{font-size:11px;color:var(--muted);font-weight:700}
+    .davet-filtre-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+    .davet-filtre-btn{border:1px solid var(--border);background:var(--card);color:var(--text);padding:6px 11px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+    .davet-filtre-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .davet-kart{border:1px solid var(--border);background:var(--card);color:var(--text);padding:12px;border-radius:14px;margin:8px 0}
+    .davet-kart.secili{border:2px solid var(--accent);box-shadow:0 6px 16px rgba(91,76,230,.12)}
+    .davet-kart.pasif{opacity:.78;border-style:dashed}
+    .davet-rozet{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:700}
+    .davet-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#10b981;animation:davetPulse 1.6s ease-in-out infinite}
+    @keyframes davetPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.55}}
+    .davet-mini-btn{border:1px solid var(--border);background:var(--box);color:var(--text);padding:5px 9px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
+    .davet-mini-btn.vurgu{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .davet-mini-btn.yesil{background:#059669;color:#fff;border-color:#059669}
+    .davet-mini-btn.sari{background:#d97706;color:#fff;border-color:#d97706}
+    .davet-mini-btn.kirmizi{background:#ef4444;color:#fff;border-color:#ef4444}
+    body.theme-dark .davet-cihaz-satir{background:#131a2f!important;border-color:#293556!important;color:#e2e8f0!important}
+
     .sert{position:relative;border:8px double #b45309;outline:3px solid #f59e0b;outline-offset:-14px;background:radial-gradient(circle at top,#fffef7,#fef3c7 55%,#fde68a 100%);padding:34px 26px;text-align:center;border-radius:18px;box-shadow:0 14px 36px rgba(180,83,9,.22);color:#1e293b;overflow:hidden}
     .sert-ust-serit{display:inline-block;background:linear-gradient(90deg,#92400e,#d97706,#92400e);color:#fff;padding:6px 22px;border-radius:30px;font-size:12px;letter-spacing:2px;font-weight:bold;text-transform:uppercase;margin-bottom:10px}
     .sert-baslik{font-family:Georgia,serif;font-size:28px;color:#78350f;margin:8px 0 4px;letter-spacing:1.5px}
@@ -830,20 +851,34 @@
     <button class="btn" type="button" onclick="goster('sayfa4')">💬 EMMA'YA GİT</button>
     <p class="box" style="background:#FFF9E6">Bu sayfa sadece yoneticiye acik.</p>
     <input id="davetIsim" placeholder="Kisi adi - Ornek AYSE">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+      <input id="davetYeniTelefon" placeholder="Telefon (istege bagli)">
+      <input id="davetYeniMail" placeholder="E-posta (istege bagli)" type="email">
+    </div>
     <button class="btn g" type="button" id="davetBtn" onclick="davetOlustur()">+ Yeni MRT- Davetiye Olustur</button>
     <div id="davetSonuc" class="kodBuyuk" style="display:none"></div>
     <p id="davetBilgi" style="font-weight:bold;text-align:center"></p>
     <div class="box" style="background:#E8FFF5;border:2px solid #00C9A7">
-      <h3>GONDER</h3>
+      <h3>GONDER &amp; ILETISIM BILGISI</h3>
       <input id="davetTelefon" placeholder="Telefon" oninput="whatsappLinkGuncelle()">
       <input id="davetMail" placeholder="E-posta" type="email">
+      <button class="btn" type="button" style="background:#0f172a" onclick="davetIletisimKaydet()">💾 Telefon / E-posta Kaydet</button>
       <button class="btn y" type="button" onclick="paylasKopyala()">KODU KOPYALA</button>
       <a id="whatsappLinkBtn" class="btn g" href="https://wa.me/" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;box-sizing:border-box;color:#fff;font-size:14px;background:#25D366" onclick="whatsappLinkTikla(event)">💬 WhatsApp Bağlantısını Aç</a>
       <button class="btn" type="button" style="background:#0284c7" onclick="paylasSms()">SMS ile Gonder</button>
       <button class="btn" type="button" onclick="paylasMail()">Mail ile Gonder</button>
       <p id="paylasSonuc" style="font-weight:bold;text-align:center"></p>
     </div>
-    <button class="btn" type="button" style="background:#0f172a" onclick="davetListesiniGoster()">🔄 Giriş &amp; Cihaz Kayıtlarını Yenile</button>
+    <div id="davetOzetBar" class="davet-ozet-bar"></div>
+    <div class="davet-filtre-bar">
+      <button type="button" class="davet-filtre-btn on" id="dfBtn-tumu" onclick="davetFiltreSec('tumu')">Tümü</button>
+      <button type="button" class="davet-filtre-btn" id="dfBtn-cevrimici" onclick="davetFiltreSec('cevrimici')">🟢 Çevrimiçi</button>
+      <button type="button" class="davet-filtre-btn" id="dfBtn-gonderildi" onclick="davetFiltreSec('gonderildi')">📤 Gönderildi</button>
+      <button type="button" class="davet-filtre-btn" id="dfBtn-bekliyor" onclick="davetFiltreSec('bekliyor')">🕒 Bekliyor</button>
+      <button type="button" class="davet-filtre-btn" id="dfBtn-pasif" onclick="davetFiltreSec('pasif')">⏸️ Durduruldu</button>
+    </div>
+    <button class="btn" type="button" style="background:#0f172a" onclick="davetListesiniGoster()">🔄 Giriş, Çevrimiçi &amp; Cihaz Kayıtlarını Yenile</button>
+    <p id="davetCanliBilgi" style="font-size:12px;color:var(--muted);text-align:center;margin:6px 0 0">Çevrimiçi durumu her 15 saniyede otomatik güncellenir (son 2 dk aktif olanlar çevrimiçi görünür).</p>
     <div id="davetListesi" class="box"></div>
     <button class="btn" type="button" onclick="davetListesiniTemizle()">Liste Bozuksa Temizle</button>
     <div id="davetQrAlani" style="display:none" class="box">

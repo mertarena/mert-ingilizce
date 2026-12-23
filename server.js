@@ -538,26 +538,182 @@ function parseDeviceInfo(req) {
   return { tur, etiket: `${tur} • ${os} (${browser})` };
 }
 
+// ---- Invite Online Presence & Status Helpers ----
+const ONLINE_WINDOW_MS = 2 * 60 * 1000; // Active if seen in last 2 minutes
+const activeInviteSessions = new Map(); // kod -> Map<cihazId, lastSeenMs>
+const lastHeartbeatPersist = new Map(); // kod -> lastSavedMs
+
+function sanitizeTelefon(raw) {
+  const s = String(raw || '').trim().slice(0, 24);
+  if (!s) return '';
+  return s.replace(/[^0-9+\s()-]/g, '').trim().slice(0, 20);
+}
+
+function sanitizeMail(raw) {
+  const s = String(raw || '').trim().slice(0, 120);
+  if (!s) return '';
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s.toLowerCase() : '';
+}
+
+function sanitizeKanal(raw) {
+  const allowed = ['whatsapp', 'sms', 'mail', 'kopya', 'manuel', ''];
+  const k = String(raw || '').trim().toLowerCase();
+  return allowed.includes(k) ? k : '';
+}
+
+function touchInviteHeartbeat(kod, cihazId, invite) {
+  const now = Date.now();
+  let devMap = activeInviteSessions.get(kod);
+  if (!devMap) {
+    devMap = new Map();
+    activeInviteSessions.set(kod, devMap);
+  }
+  if (cihazId) devMap.set(cihazId, now);
+  if (invite) {
+    const nowIso = new Date(now).toISOString();
+    invite.sonAktivite = nowIso;
+    const dev = Array.isArray(invite.cihazlar) ? invite.cihazlar.find((c) => c.id === cihazId) : null;
+    if (dev) dev.sonGorulme = nowIso;
+    const lastSaved = lastHeartbeatPersist.get(kod) || 0;
+    if (now - lastSaved >= 60 * 1000) {
+      lastHeartbeatPersist.set(kod, now);
+      saveAuthStore();
+    }
+  }
+}
+
+function clearInviteHeartbeat(kod, cihazId) {
+  if (!cihazId) {
+    activeInviteSessions.delete(kod);
+    lastHeartbeatPersist.delete(kod);
+    return;
+  }
+  const devMap = activeInviteSessions.get(kod);
+  if (devMap) {
+    devMap.delete(cihazId);
+    if (devMap.size === 0) activeInviteSessions.delete(kod);
+  }
+}
+
+function enrichInvite(invite) {
+  const now = Date.now();
+  const devMap = activeInviteSessions.get(invite.kod);
+  const rawCihazlar = Array.isArray(invite.cihazlar) ? invite.cihazlar : [];
+  let cevrimiciCihazSayisi = 0;
+
+  const cihazlar = rawCihazlar.map((c) => {
+    const liveMs = devMap ? (devMap.get(c.id) || 0) : 0;
+    const cevrimici = invite.aktif !== false && liveMs > 0 && now - liveMs < ONLINE_WINDOW_MS;
+    if (cevrimici) cevrimiciCihazSayisi += 1;
+    return {
+      ...c,
+      cevrimici,
+      sonGorulme: liveMs ? new Date(liveMs).toISOString() : (c.sonGorulme || c.sonGiris || null),
+    };
+  });
+
+  const aktif = invite.aktif !== false;
+  const gonderildi = Boolean(invite.gonderildi);
+  const cevrimici = aktif && cevrimiciCihazSayisi > 0;
+
+  return {
+    ...invite,
+    aktif,
+    telefon: invite.telefon || '',
+    mail: invite.mail || '',
+    gonderildi,
+    gonderimKanali: invite.gonderimKanali || '',
+    gonderimTarihi: invite.gonderimTarihi || null,
+    sonAktivite: invite.sonAktivite || invite.sonGiris || null,
+    cevrimici,
+    cevrimiciCihazSayisi,
+    cihazlar,
+  };
+}
+
+function buildInvitesPayload() {
+  const davetler = authStore.invites.map(enrichInvite);
+  const ozet = {
+    toplam: davetler.length,
+    cevrimici: davetler.filter((d) => d.cevrimici).length,
+    gonderildi: davetler.filter((d) => d.gonderildi).length,
+    girisYapan: davetler.filter((d) => (Number(d.kullanimSayisi) || 0) > 0).length,
+    pasif: davetler.filter((d) => !d.aktif).length,
+  };
+  return { davetler, ozet, maxCihaz: MAX_DEVICES_PER_INVITE };
+}
+
 app.get('/api/davetler', requireAdmin, (req, res) => {
-  res.json({ davetler: authStore.invites, maxCihaz: MAX_DEVICES_PER_INVITE });
+  res.json(buildInvitesPayload());
 });
 
 app.post('/api/davetler', requireAdmin, (req, res) => {
   const rawName = typeof req.body?.isim === 'string' ? req.body.isim : '';
   const isim = rawName.toUpperCase().replace(/[^A-Z0-9 -]/g, '').trim().replace(/\s+/g, '-').slice(0, 24) || 'MISAFIR';
+  const telefon = sanitizeTelefon(req.body?.telefon);
+  const mail = sanitizeMail(req.body?.mail);
   const kod = 'MRT-' + isim + '-' + crypto.randomInt(1000, 10000);
   if (authStore.invites.length >= 200) authStore.invites.shift();
   const item = {
     isim,
     kod,
+    telefon,
+    mail,
     olusturma: new Date().toISOString(),
     kullanimSayisi: 0,
     sonGiris: null,
+    sonAktivite: null,
+    gonderildi: false,
+    gonderimKanali: '',
+    gonderimTarihi: null,
+    aktif: true,
     cihazlar: [],
   };
   authStore.invites.push(item);
   saveAuthStore();
-  res.status(201).json({ ok: true, davet: item, davetler: authStore.invites });
+  res.status(201).json({ ok: true, davet: enrichInvite(item), ...buildInvitesPayload() });
+});
+
+app.put('/api/davetler/:kod', requireAdmin, (req, res) => {
+  const kod = String(req.params.kod || '').trim().toUpperCase();
+  const invite = authStore.invites.find((d) => d.kod === kod);
+  if (!invite) {
+    return res.status(404).json({ ok: false, error: 'Davetiye bulunamadi.' });
+  }
+  const body = req.body || {};
+  if (typeof body.telefon === 'string') {
+    invite.telefon = sanitizeTelefon(body.telefon);
+  }
+  if (typeof body.mail === 'string') {
+    if (body.mail.trim() && !sanitizeMail(body.mail)) {
+      return res.status(400).json({ ok: false, error: 'Gecerli bir e-posta adresi girin.' });
+    }
+    invite.mail = sanitizeMail(body.mail);
+  }
+  if (typeof body.gonderildi === 'boolean') {
+    invite.gonderildi = body.gonderildi;
+    if (body.gonderildi) {
+      invite.gonderimTarihi = new Date().toISOString();
+      if (typeof body.gonderimKanali === 'string') {
+        invite.gonderimKanali = sanitizeKanal(body.gonderimKanali) || 'manuel';
+      } else if (!invite.gonderimKanali) {
+        invite.gonderimKanali = 'manuel';
+      }
+    } else {
+      invite.gonderimTarihi = null;
+      invite.gonderimKanali = '';
+    }
+  } else if (typeof body.gonderimKanali === 'string' && body.gonderimKanali.trim()) {
+    invite.gonderimKanali = sanitizeKanal(body.gonderimKanali);
+  }
+  if (typeof body.aktif === 'boolean') {
+    invite.aktif = body.aktif;
+    if (!body.aktif) {
+      clearInviteHeartbeat(kod);
+    }
+  }
+  saveAuthStore();
+  return res.json({ ok: true, davet: enrichInvite(invite), ...buildInvitesPayload() });
 });
 
 app.delete('/api/davetler/:kod', requireAdmin, (req, res) => {
@@ -565,9 +721,10 @@ app.delete('/api/davetler/:kod', requireAdmin, (req, res) => {
   const idx = authStore.invites.findIndex((d) => d.kod === kod);
   if (idx !== -1) {
     authStore.invites.splice(idx, 1);
+    clearInviteHeartbeat(kod);
     saveAuthStore();
   }
-  res.json({ ok: true, davetler: authStore.invites });
+  res.json({ ok: true, ...buildInvitesPayload() });
 });
 
 app.delete('/api/davetler/:kod/cihaz/:cihazId', requireAdmin, (req, res) => {
@@ -583,8 +740,35 @@ app.delete('/api/davetler/:kod/cihaz/:cihazId', requireAdmin, (req, res) => {
     return res.status(404).json({ ok: false, error: 'Cihaz kaydi bulunamadi.' });
   }
   invite.cihazlar.splice(cIdx, 1);
+  clearInviteHeartbeat(kod, cihazId);
   saveAuthStore();
-  return res.json({ ok: true, davet: invite, davetler: authStore.invites });
+  return res.json({ ok: true, davet: enrichInvite(invite), ...buildInvitesPayload() });
+});
+
+app.post('/api/davet-aktif', (req, res) => {
+  const raw = typeof req.body?.kod === 'string' ? req.body.kod : '';
+  const kod = raw.replace(/\s/g, '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+  if (!kod) {
+    return res.status(401).json({ ok: false, error: 'Oturum kodu eksik.' });
+  }
+  const invite = authStore.invites.find((d) => d.kod === kod);
+  if (!invite) {
+    return res.status(403).json({ ok: false, error: 'Bu davetiye kodu gecersiz veya silinmis.' });
+  }
+  if (invite.aktif === false) {
+    return res.status(403).json({ ok: false, error: 'Bu davetiye kodu yonetici tarafindan gecici olarak durduruldu.' });
+  }
+  if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
+  const rawDeviceId = typeof req.body?.cihazId === 'string' ? req.body.cihazId.trim() : '';
+  const deviceId = /^[a-zA-Z0-9_-]{6,64}$/.test(rawDeviceId)
+    ? rawDeviceId
+    : 'fp_' + crypto.createHash('sha256').update(getClientIp(req) + '|' + String(req.headers['user-agent'] || '')).digest('hex').slice(0, 12);
+  const existingDevice = invite.cihazlar.find((c) => c.id === deviceId);
+  if (!existingDevice) {
+    return res.status(403).json({ ok: false, error: 'Bu cihazdaki erisim yonetici tarafindan kaldirilmis. Lutfen tekrar giris yapin.' });
+  }
+  touchInviteHeartbeat(kod, deviceId, invite);
+  return res.json({ ok: true });
 });
 
 app.post('/api/davet-dogrula', (req, res) => {
@@ -618,6 +802,12 @@ app.post('/api/davet-dogrula', (req, res) => {
       error: 'Bu davetiye kodu gecersiz, kayitli degil veya silinmis.',
     });
   }
+  if (invite.aktif === false) {
+    return res.status(403).json({
+      ok: false,
+      error: 'Bu davetiye kodu yonetici tarafindan gecici olarak durduruldu.',
+    });
+  }
 
   clearRateLimit(rateKey);
   if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
@@ -635,6 +825,7 @@ app.post('/api/davet-dogrula', (req, res) => {
         error: 'Bu cihazdaki erisim yonetici tarafindan kaldirilmis. Lutfen tekrar giris yapin.',
       });
     }
+    touchInviteHeartbeat(kod, deviceId, invite);
     return res.json({ ok: true, mode: 'invite', kod, cihazSayisi: invite.cihazlar.length, maxCihaz: MAX_DEVICES_PER_INVITE });
   }
 
@@ -649,11 +840,13 @@ app.post('/api/davet-dogrula', (req, res) => {
   const nowIso = new Date().toISOString();
   invite.kullanimSayisi = (Number(invite.kullanimSayisi) || 0) + 1;
   invite.sonGiris = nowIso;
+  invite.sonAktivite = nowIso;
 
   if (existingDevice) {
     existingDevice.tur = tur;
     existingDevice.etiket = etiket;
     existingDevice.sonGiris = nowIso;
+    existingDevice.sonGorulme = nowIso;
     existingDevice.girisSayisi = (Number(existingDevice.girisSayisi) || 0) + 1;
   } else {
     invite.cihazlar.push({
@@ -662,9 +855,11 @@ app.post('/api/davet-dogrula', (req, res) => {
       etiket,
       ilkGiris: nowIso,
       sonGiris: nowIso,
+      sonGorulme: nowIso,
       girisSayisi: 1,
     });
   }
+  touchInviteHeartbeat(kod, deviceId, invite);
   saveAuthStore();
 
   return res.json({

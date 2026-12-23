@@ -538,6 +538,8 @@ function cikisOnayla() {
     sessionStorage.removeItem('mrt_davet_kod');
   } catch (e) {}
   fetch('/api/yonetici-cikis', { method: 'POST' }).catch(function () {});
+  davetHeartbeatDurdur();
+  davetCanliYenileDurdur();
   ydsSayacDurdur();
   davetiyeButonSil();
   sesDurdur();
@@ -614,7 +616,223 @@ function cihazIkon(tur, etiket) {
   return '🖥️';
 }
 
-async function davetListesiniGoster() {
+var davetlerCache = [];
+var davetFiltreMod = 'tumu';
+var davetCanliTimer = null;
+var ogrenciHeartbeatTimer = null;
+var ogrenciAktifKod = '';
+
+function davetKanalEtiket(k) {
+  if (k === 'whatsapp') return 'WhatsApp';
+  if (k === 'sms') return 'SMS';
+  if (k === 'mail') return 'E-posta';
+  if (k === 'kopya') return 'Kopyalandı';
+  if (k === 'manuel') return 'Manuel';
+  return '';
+}
+
+function davetFiltreSec(mod) {
+  davetFiltreMod = mod || 'tumu';
+  ['tumu', 'cevrimici', 'gonderildi', 'bekliyor', 'pasif'].forEach(function (k) {
+    var b = document.getElementById('dfBtn-' + k);
+    if (b) b.classList.toggle('on', k === davetFiltreMod);
+  });
+  davetListesiniCiz(davetlerCache, window._davetMaxCihaz || 3);
+}
+
+function davetOzetCiz(ozet) {
+  var bar = document.getElementById('davetOzetBar');
+  if (!bar) return;
+  var o = ozet || { toplam: 0, cevrimici: 0, gonderildi: 0, girisYapan: 0, pasif: 0 };
+  bar.innerHTML =
+    '<div class="davet-ozet-kutu"><b>' + Number(o.toplam || 0) + '</b><span>Toplam Davet</span></div>' +
+    '<div class="davet-ozet-kutu"><b style="color:#059669">' + Number(o.cevrimici || 0) + '</b><span>🟢 Çevrimiçi</span></div>' +
+    '<div class="davet-ozet-kutu"><b style="color:#0284c7">' + Number(o.gonderildi || 0) + '</b><span>📤 Gönderildi</span></div>' +
+    '<div class="davet-ozet-kutu"><b style="color:#5b4ce6">' + Number(o.girisYapan || 0) + '</b><span>✅ Giriş Yaptı</span></div>' +
+    '<div class="davet-ozet-kutu"><b style="color:#d97706">' + Number(o.pasif || 0) + '</b><span>⏸️ Durduruldu</span></div>';
+}
+
+function davetCanliYenileBaslat() {
+  davetCanliYenileDurdur();
+  if (!isAdmin) return;
+  davetCanliTimer = setInterval(function () {
+    var s11 = document.getElementById('sayfa11');
+    if (!isAdmin || !s11 || !s11.classList.contains('aktif')) {
+      davetCanliYenileDurdur();
+      return;
+    }
+    if (document.visibilityState === 'visible') {
+      davetListesiniGoster(true);
+    }
+  }, 15000);
+}
+
+function davetCanliYenileDurdur() {
+  if (davetCanliTimer) {
+    clearInterval(davetCanliTimer);
+    davetCanliTimer = null;
+  }
+}
+
+function davetHeartbeatBaslat(kod) {
+  davetHeartbeatDurdur();
+  if (!kod || isAdmin) return;
+  ogrenciAktifKod = kod;
+  davetHeartbeatGonder();
+  ogrenciHeartbeatTimer = setInterval(function () {
+    if (!girisYapildi || isAdmin || !ogrenciAktifKod) {
+      davetHeartbeatDurdur();
+      return;
+    }
+    if (document.visibilityState === 'visible') {
+      davetHeartbeatGonder();
+    }
+  }, 30000);
+}
+
+function davetHeartbeatDurdur() {
+  if (ogrenciHeartbeatTimer) {
+    clearInterval(ogrenciHeartbeatTimer);
+    ogrenciHeartbeatTimer = null;
+  }
+  ogrenciAktifKod = '';
+}
+
+async function davetHeartbeatGonder() {
+  if (!ogrenciAktifKod || isAdmin || !girisYapildi) return;
+  try {
+    var resp = await fetch('/api/davet-aktif', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kod: ogrenciAktifKod, cihazId: getCihazId() })
+    });
+    if (resp.status === 401 || resp.status === 403) {
+      var errMsg = 'Davetiye kodunuz artik gecerli degil veya durduruldu.';
+      try {
+        var d = await resp.json();
+        if (d && d.error) errMsg = d.error;
+      } catch (e) {}
+      davetHeartbeatDurdur();
+      girisYapildi = false;
+      try {
+        sessionStorage.removeItem('mrt_oturum');
+        sessionStorage.removeItem('mrt_davet_kod');
+      } catch (e) {}
+      var ekran = document.getElementById('davetEkrani');
+      if (ekran) ekran.style.display = 'flex';
+      var he = document.getElementById('davetHata');
+      if (he) he.innerText = errMsg;
+      yoneticiDurumYukle();
+    }
+  } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') {
+    if (girisYapildi && !isAdmin && ogrenciAktifKod) {
+      davetHeartbeatGonder();
+    } else if (girisYapildi && isAdmin) {
+      var s11 = document.getElementById('sayfa11');
+      if (s11 && s11.classList.contains('aktif')) davetListesiniGoster(true);
+    }
+  }
+});
+
+function davetListesiniCiz(liste, maxCihaz) {
+  var el = document.getElementById('davetListesi');
+  if (!el) return;
+  var l = Array.isArray(liste) ? liste : [];
+  if (!l.length) {
+    el.innerHTML = '<p>Henuz davetiye yok. Yukaridan yeni MRT- kodu olusturabilirsin.</p>';
+    return;
+  }
+
+  var filtreli = l.filter(function (d) {
+    if (davetFiltreMod === 'cevrimici') return Boolean(d.cevrimici);
+    if (davetFiltreMod === 'gonderildi') return Boolean(d.gonderildi);
+    if (davetFiltreMod === 'bekliyor') return !d.gonderildi && (Number(d.kullanimSayisi) || 0) === 0 && d.aktif !== false;
+    if (davetFiltreMod === 'pasif') return d.aktif === false;
+    return true;
+  });
+
+  if (!filtreli.length) {
+    el.innerHTML = '<p style="margin:6px 0;color:var(--muted)">Bu filtreye uyan davetiye kaydı yok.</p>';
+    return;
+  }
+
+  el.innerHTML = filtreli.slice().reverse().map(function (d) {
+    var kod = escHtml(d.kod);
+    var isim = escHtml(d.isim);
+    var telefon = escHtml(d.telefon || '');
+    var mail = escHtml(d.mail || '');
+    var aktif = d.aktif !== false;
+    var gonderildi = Boolean(d.gonderildi);
+    var cevrimici = Boolean(d.cevrimici);
+    var cihazlar = Array.isArray(d.cihazlar) ? d.cihazlar : [];
+    var kullanimSay = Number(d.kullanimSayisi) || 0;
+    var cihazSay = cihazlar.length;
+    var limitDolu = cihazSay >= maxCihaz;
+    var seciliMi = window.sonKod === d.kod;
+
+    var durumRozet = '';
+    if (!aktif) {
+      durumRozet = '<span class="davet-rozet" style="background:#FEE2E2;color:#991b1b">⏸️ Pasif (Durduruldu)</span>';
+    } else if (cevrimici) {
+      durumRozet = '<span class="davet-rozet" style="background:#DCFCE7;color:#166534"><span class="davet-dot"></span> Çevrimiçi (' + (Number(d.cevrimiciCihazSayisi) || 1) + ' cihaz)</span>';
+    } else if (kullanimSay > 0) {
+      durumRozet = '<span class="davet-rozet" style="background:' + (limitDolu ? '#FEE2E2' : '#E8FFF5') + ';color:' + (limitDolu ? '#991b1b' : '#0f766e') + '">' +
+        (limitDolu ? '🔒 ' : '✅ ') + 'Aktif · ' + cihazSay + '/' + maxCihaz + ' Cihaz · ' + kullanimSay + ' giriş' +
+        (limitDolu ? ' (Limit Dolu)' : '') + '</span>';
+    } else {
+      durumRozet = '<span class="davet-rozet" style="background:#f1f5f9;color:#475569">⚪ Henüz giriş yok · 0/' + maxCihaz + ' Cihaz</span>';
+    }
+
+    var kanalText = davetKanalEtiket(d.gonderimKanali);
+    var gonderimRozet = gonderildi
+      ? '<span class="davet-rozet" style="background:#E0F2FE;color:#0369a1">📤 Gönderildi' + (kanalText ? ' (' + escHtml(kanalText) + ')' : '') +
+        (d.gonderimTarihi ? ' · ' + escHtml(formatDavetTarih(d.gonderimTarihi)) : '') + '</span>'
+      : '<span class="davet-rozet" style="background:#FEF3C7;color:#92400e">🕒 Henüz gönderilmedi</span>';
+
+    var metaParcalar = ['Oluşturma: ' + escHtml(formatDavetTarih(d.olusturma))];
+    if (d.sonAktivite) metaParcalar.push('Son aktif: ' + escHtml(formatDavetTarih(d.sonAktivite)));
+    if (telefon) metaParcalar.push('📞 ' + telefon);
+    if (mail) metaParcalar.push('✉️ ' + mail);
+
+    var cihazHtml = cihazlar.length
+      ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px">' +
+        cihazlar.map(function (c, idx) {
+          var cid = escHtml(c.id);
+          var ikon = cihazIkon(c.tur, c.etiket);
+          var sonZaman = c.cevrimici
+            ? '<b style="color:#16a34a">🟢 Şu an çevrimiçi</b>'
+            : 'Son: ' + escHtml(formatDavetTarih(c.sonGorulme || c.sonGiris));
+          return '<div class="davet-cihaz-satir" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;margin:4px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#334155">' +
+            '<div>' + ikon + ' <b>Cihaz #' + (idx + 1) + ':</b> ' + escHtml(c.etiket || 'Cihaz') +
+            ' <span style="color:#64748b">(' + (Number(c.girisSayisi) || 1) + ' giriş · ' + sonZaman + ')</span></div>' +
+            '<button type="button" data-kod="' + kod + '" data-cihaz="' + cid + '" onclick="davetCihazSil(this.getAttribute(\'data-kod\'), this.getAttribute(\'data-cihaz\'))" class="davet-mini-btn kirmizi">🗑️ Cihazı Sil</button>' +
+            '</div>';
+        }).join('') +
+        '</div>'
+      : '';
+
+    return '<div class="davet-kart' + (seciliMi ? ' secili' : '') + (!aktif ? ' pasif' : '') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">' +
+        '<div><b style="font-size:15px">' + kod + '</b> — <b>' + isim + '</b></div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
+          '<button type="button" class="davet-mini-btn vurgu" data-kod="' + kod + '" onclick="seciliKoduKullan(this.getAttribute(\'data-kod\'))">' + (seciliMi ? '✓ Seçili' : 'Seç') + '</button>' +
+          '<button type="button" class="davet-mini-btn ' + (gonderildi ? '' : 'yesil') + '" data-kod="' + kod + '" data-yeni="' + (gonderildi ? '0' : '1') + '" onclick="davetGonderimDurumuDegistir(this.getAttribute(\'data-kod\'), this.getAttribute(\'data-yeni\')===\'1\')">' + (gonderildi ? '↩️ Gönderilmedi Yap' : '📤 Gönderildi İşaretle') + '</button>' +
+          '<button type="button" class="davet-mini-btn ' + (aktif ? 'sari' : 'yesil') + '" data-kod="' + kod + '" data-aktif="' + (aktif ? '0' : '1') + '" onclick="davetAktifDegistir(this.getAttribute(\'data-kod\'), this.getAttribute(\'data-aktif\')===\'1\')">' + (aktif ? '⏸️ Durdur' : '▶️ Yeniden Aç') + '</button>' +
+          '<button type="button" class="davet-mini-btn kirmizi" data-kod="' + kod + '" onclick="davetSil(this.getAttribute(\'data-kod\'))">Sil</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + durumRozet + gonderimRozet + '</div>' +
+      '<div style="margin-top:6px;font-size:12px;color:var(--muted);line-height:1.45">' + metaParcalar.join(' · ') + '</div>' +
+      cihazHtml +
+      '</div>';
+  }).join('');
+}
+
+async function davetListesiniGoster(sessiz) {
   var el = document.getElementById('davetListesi');
   if (!isAdmin) {
     if (el) el.innerHTML = '';
@@ -629,57 +847,21 @@ async function davetListesiniGoster() {
     }
     var data = await resp.json();
     var maxCihaz = Number(data.maxCihaz) || 3;
-    var l = Array.isArray(data.davetler) ? data.davetler : [];
-    if (!l.length) {
-      el.innerHTML = '<p>Henuz davetiye yok. Yukaridan yeni MRT- kodu olusturabilirsin.</p>';
-      return;
+    window._davetMaxCihaz = maxCihaz;
+    davetlerCache = Array.isArray(data.davetler) ? data.davetler : [];
+    davetOzetCiz(data.ozet);
+    davetListesiniCiz(davetlerCache, maxCihaz);
+    var bilgiEl = document.getElementById('davetCanliBilgi');
+    if (bilgiEl) {
+      bilgiEl.innerText = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR') + ' · Otomatik yenileme açık (15 sn).';
     }
-    el.innerHTML = l.map(function (d) {
-      var kod = escHtml(d.kod);
-      var isim = escHtml(d.isim);
-      var cihazlar = Array.isArray(d.cihazlar) ? d.cihazlar : [];
-      var kullanimSay = Number(d.kullanimSayisi) || 0;
-      var cihazSay = cihazlar.length;
-      var limitDolu = cihazSay >= maxCihaz;
-      var durumRozet = kullanimSay > 0
-        ? '<span style="display:inline-block;background:' + (limitDolu ? '#FEE2E2' : '#E8FFF5') + ';color:' + (limitDolu ? '#991b1b' : '#0f766e') + ';padding:3px 9px;border-radius:8px;font-size:12px;font-weight:bold">' +
-          (limitDolu ? '🔒 ' : '🟢 ') + cihazSay + '/' + maxCihaz + ' Cihaz • ' + kullanimSay + ' giris' +
-          (limitDolu ? ' (Limit Dolu)' : '') + '</span>'
-        : '<span style="display:inline-block;background:#f1f5f9;color:#64748b;padding:3px 9px;border-radius:8px;font-size:12px">⚪ 0/' + maxCihaz + ' Cihaz (Henuz giris yok)</span>';
-
-      var cihazHtml = cihazlar.length
-        ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:12px;color:#334155">' +
-          cihazlar.map(function (c, idx) {
-            var cid = escHtml(c.id);
-            var ikon = cihazIkon(c.tur, c.etiket);
-            return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 7px;margin:4px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">' +
-              '<div>' + ikon + ' <b>Cihaz #' + (idx + 1) + ':</b> ' + escHtml(c.etiket || 'Cihaz') +
-              ' <span style="color:#64748b">(' + (Number(c.girisSayisi) || 1) + ' giris • Son: ' + escHtml(formatDavetTarih(c.sonGiris)) + ')</span></div>' +
-              '<button type="button" data-kod="' + kod + '" data-cihaz="' + cid + '" onclick="davetCihazSil(this.getAttribute(\'data-kod\'), this.getAttribute(\'data-cihaz\'))" style="background:#FF4757;color:#fff;border:0;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;cursor:pointer">🗑️ Cihazi Sil</button>' +
-              '</div>';
-          }).join('') +
-          '</div>'
-        : '';
-
-      return '<div style="border:1px solid #cbd5e1;background:#fff;padding:10px;border-radius:12px;margin:6px 0">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-        '<div><b>' + kod + '</b> - ' + isim + '</div>' +
-        '<div>' +
-        ' <button type="button" data-kod="' + kod + '" onclick="davetSil(this.getAttribute(\'data-kod\'))">Kodu Sil</button>' +
-        ' <button type="button" data-kod="' + kod + '" onclick="seciliKoduKullan(this.getAttribute(\'data-kod\'))">Sec</button>' +
-        '</div>' +
-        '</div>' +
-        '<div style="margin-top:6px">' + durumRozet + '</div>' +
-        cihazHtml +
-        '</div>';
-    }).join('');
-    if (!window.sonKod && l.length) {
-      seciliKoduKullan(l[l.length - 1].kod);
-    } else {
+    if (!window.sonKod && davetlerCache.length && !sessiz) {
+      seciliKoduKullan(davetlerCache[davetlerCache.length - 1].kod);
+    } else if (!sessiz) {
       whatsappLinkGuncelle();
     }
   } catch (e) {
-    el.innerHTML = '<p>Davetiyeler yuklenemedi.</p>';
+    if (!sessiz) el.innerHTML = '<p>Davetiyeler yuklenemedi.</p>';
   }
 }
 
@@ -687,9 +869,74 @@ function seciliKoduKullan(kod) {
   window.sonKod = kod;
   window.sonLink = window.location.origin + window.location.pathname + '?davet=' + encodeURIComponent(kod);
   var s = document.getElementById('davetSonuc');
-  s.style.display = 'block';
-  s.innerText = 'SECILDI: ' + kod;
+  if (s) {
+    s.style.display = 'block';
+    s.innerText = 'SECILDI: ' + kod;
+  }
+  var kayit = davetlerCache.find(function (d) { return d.kod === kod; });
+  var telEl = document.getElementById('davetTelefon');
+  var mailEl = document.getElementById('davetMail');
+  if (kayit) {
+    if (telEl) telEl.value = kayit.telefon || '';
+    if (mailEl) mailEl.value = kayit.mail || '';
+  }
   whatsappLinkGuncelle();
+  davetListesiniCiz(davetlerCache, window._davetMaxCihaz || 3);
+}
+
+async function davetGuncelle(kod, payload, basariMesaj) {
+  if (!isAdmin || !kod) return null;
+  try {
+    var resp = await fetch('/api/davetler/' + encodeURIComponent(kod), {
+      method: 'PUT',
+      headers: adminHeaders(),
+      body: JSON.stringify(payload || {})
+    });
+    var data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      var psErr = document.getElementById('paylasSonuc');
+      if (psErr && basariMesaj) psErr.innerText = data.error || 'Guncelleme yapilamadi.';
+      return null;
+    }
+    if (Array.isArray(data.davetler)) {
+      davetlerCache = data.davetler;
+      window._davetMaxCihaz = Number(data.maxCihaz) || 3;
+      davetOzetCiz(data.ozet);
+      davetListesiniCiz(davetlerCache, window._davetMaxCihaz);
+    }
+    if (basariMesaj) {
+      var psOk = document.getElementById('paylasSonuc');
+      if (psOk) psOk.innerText = basariMesaj;
+    }
+    return data.davet || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function davetIletisimKaydet() {
+  if (!isAdmin || kodYoksaUyari()) return;
+  var tel = (document.getElementById('davetTelefon').value || '').trim();
+  var mail = (document.getElementById('davetMail').value || '').trim();
+  davetGuncelle(window.sonKod, { telefon: tel, mail: mail }, 'Telefon / e-posta kaydedildi!');
+}
+
+function davetGonderimDurumuDegistir(kod, gonderildi) {
+  davetGuncelle(kod, { gonderildi: Boolean(gonderildi), gonderimKanali: gonderildi ? 'manuel' : '' });
+}
+
+function davetAktifDegistir(kod, aktif) {
+  davetGuncelle(kod, { aktif: Boolean(aktif) });
+}
+
+function davetGonderildiOtomatik(kanal) {
+  if (!isAdmin || !window.sonKod) return;
+  var telEl = document.getElementById('davetTelefon');
+  var mailEl = document.getElementById('davetMail');
+  var payload = { gonderildi: true, gonderimKanali: kanal || 'manuel' };
+  if (telEl && telEl.value.trim()) payload.telefon = telEl.value.trim();
+  if (mailEl && mailEl.value.trim()) payload.mail = mailEl.value.trim();
+  davetGuncelle(window.sonKod, payload);
 }
 
 async function davetSil(kod) {
@@ -699,6 +946,11 @@ async function davetSil(kod) {
       method: 'DELETE',
       headers: adminHeaders()
     });
+    if (window.sonKod === kod) {
+      window.sonKod = '';
+      window.sonLink = '';
+      whatsappLinkGuncelle();
+    }
   } catch (e) {}
   davetListesiniGoster();
 }
@@ -761,6 +1013,7 @@ async function davetGiris() {
   var ds = document.getElementById('davetSonuc');
   if (ds) ds.style.display = 'none';
   document.getElementById('davetEkrani').style.display = 'none';
+  davetHeartbeatBaslat(k);
   goster('sayfa1');
 }
 
@@ -887,11 +1140,15 @@ async function sifreDegistir() {
 async function davetOlustur() {
   if (!isAdmin) return;
   var ham = document.getElementById('davetIsim').value || '';
+  var telEl = document.getElementById('davetYeniTelefon');
+  var mailEl = document.getElementById('davetYeniMail');
+  var yeniTel = telEl ? telEl.value.trim() : '';
+  var yeniMail = mailEl ? mailEl.value.trim() : '';
   try {
     var resp = await fetch('/api/davetler', {
       method: 'POST',
       headers: adminHeaders(),
-      body: JSON.stringify({ isim: ham })
+      body: JSON.stringify({ isim: ham, telefon: yeniTel, mail: yeniMail })
     });
     var data = await resp.json();
     if (!resp.ok || !data.davet) {
@@ -904,6 +1161,13 @@ async function davetOlustur() {
     var sn = document.getElementById('davetSonuc');
     sn.style.display = 'block';
     sn.innerText = 'OLUSTU: ' + kod;
+    var gTel = document.getElementById('davetTelefon');
+    var gMail = document.getElementById('davetMail');
+    if (gTel) gTel.value = data.davet.telefon || yeniTel;
+    if (gMail) gMail.value = data.davet.mail || yeniMail;
+    if (telEl) telEl.value = '';
+    if (mailEl) mailEl.value = '';
+    document.getElementById('davetIsim').value = '';
     whatsappLinkGuncelle();
     davetListesiniGoster();
     document.getElementById('davetQrAlani').style.display = 'block';
@@ -959,17 +1223,20 @@ function whatsappLinkTikla(e) {
     return false;
   }
   whatsappLinkGuncelle();
+  davetGonderildiOtomatik('whatsapp');
   return true;
 }
 
 function paylasSms() {
   if (!isAdmin || kodYoksaUyari()) return;
+  davetGonderildiOtomatik('sms');
   var tel = (document.getElementById('davetTelefon').value || '').replace(/\D/g, '');
   window.location.href = 'sms:+90' + tel.slice(-10) + '?body=' + encodeURIComponent('Davetiyen: ' + window.sonKod + ' Link: ' + window.sonLink);
 }
 
 function paylasMail() {
   if (!isAdmin || kodYoksaUyari()) return;
+  davetGonderildiOtomatik('mail');
   var mail = (document.getElementById('davetMail').value || '').trim();
   window.location.href = 'mailto:' + encodeURIComponent(mail) + '?subject=' + encodeURIComponent('Davetiyen: ' + window.sonKod) + '&body=' + encodeURIComponent('Kodun: ' + window.sonKod + ' Link: ' + window.sonLink);
 }
@@ -979,7 +1246,8 @@ function paylasKopyala() {
   var ps = document.getElementById('paylasSonuc');
   try {
     navigator.clipboard.writeText('Davetiyen: ' + window.sonKod + ' Link: ' + window.sonLink).then(function () {
-      if (ps) ps.innerText = 'Kopyalandi!';
+      if (ps) ps.innerText = 'Kopyalandi ve "Gönderildi" olarak işaretlendi!';
+      davetGonderildiOtomatik('kopya');
     });
   } catch (e) {}
 }
@@ -1484,7 +1752,12 @@ function goster(id) {
   if (id === 'sayfa8' && telListesi.length === 0) telYeni();
   if (id === 'sayfa9') sertifikaGoster();
   if (id === 'sayfa10') hikayeleriGoster();
-  if (id === 'sayfa11') davetListesiniGoster();
+  if (id === 'sayfa11') {
+    davetListesiniGoster();
+    davetCanliYenileBaslat();
+  } else {
+    davetCanliYenileDurdur();
+  }
   if (id === 'sayfa13' && typeof hizYarisiHazirla === 'function') hizYarisiHazirla();
 }
 
@@ -3697,8 +3970,9 @@ async function oturumuGeriYukle() {
       }
     } catch (e) {}
     goster(sonSayfa);
+    davetHeartbeatBaslat(kayitliDavetKod);
 
-    // Background validation against server (revokes only if code was deleted/invalidated)
+    // Background validation against server (revokes only if code was deleted/invalidated/paused)
     try {
       var kResp = await fetch('/api/davet-dogrula', {
         method: 'POST',
@@ -3706,6 +3980,12 @@ async function oturumuGeriYukle() {
         body: JSON.stringify({ kod: kayitliDavetKod, cihazId: getCihazId(), silentCheck: true })
       });
       if (kResp.status === 400 || kResp.status === 401 || kResp.status === 403) {
+        var kErrMsg = 'Davetiye kodunuz artik gecerli degil veya silinmis.';
+        try {
+          var kData = await kResp.json();
+          if (kData && kData.error) kErrMsg = kData.error;
+        } catch (e) {}
+        davetHeartbeatDurdur();
         girisYapildi = false;
         try {
           sessionStorage.removeItem('mrt_oturum');
@@ -3713,7 +3993,7 @@ async function oturumuGeriYukle() {
         } catch (e) {}
         if (ekran) ekran.style.display = 'flex';
         var davetHataEl = document.getElementById('davetHata');
-        if (davetHataEl) davetHataEl.innerText = 'Davetiye kodunuz artik gecerli degil veya silinmis.';
+        if (davetHataEl) davetHataEl.innerText = kErrMsg;
         yoneticiDurumYukle();
       }
     } catch (e) {}
