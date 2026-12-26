@@ -412,7 +412,7 @@ async function yoneticiKurtarGonder() {
     var resp = await fetch('/api/yonetici-kurtar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kurtarmaKodu: kod, yeniSifre: yeni })
+      body: JSON.stringify({ kurtarmaKodu: kod, yeniSifre: yeni, hatirla: true })
     });
     var data = await resp.json();
     if (!resp.ok || !data.ok || !data.token) {
@@ -476,7 +476,7 @@ async function yoneticiIlkKurulum() {
     var resp = await fetch('/api/yonetici-kurulum', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sifre: s1 })
+      body: JSON.stringify({ sifre: s1, hatirla: true })
     });
     var data = await resp.json();
     if (!resp.ok || !data.token) {
@@ -485,20 +485,25 @@ async function yoneticiIlkKurulum() {
       return;
     }
     errEl.innerText = '';
-    adminGirisTamamla(data.token, data.recoveryCode || '');
+    adminGirisTamamla(data.token, data.recoveryCode || '', Boolean(data.remember));
   } catch (e) {
     errEl.style.color = 'red';
     errEl.innerText = 'Sunucuya baglanilamadi.';
   }
 }
 
-function adminGirisTamamla(token, recoveryCode) {
+function adminGirisTamamla(token, recoveryCode, remember) {
   isAdmin = true;
   adminToken = token || '';
   girisYapildi = true;
   try {
     sessionStorage.setItem('mrt_oturum', 'admin');
     sessionStorage.removeItem('mrt_davet_kod');
+    if (remember) {
+      localStorage.setItem('mrt_admin_oturum_hint', '1');
+    } else {
+      localStorage.removeItem('mrt_admin_oturum_hint');
+    }
   } catch (e) {}
   document.documentElement.classList.remove('oturum-hazir');
   var s11 = document.getElementById('sayfa11');
@@ -534,6 +539,7 @@ function cikisOnayla() {
   sonKurtarmaKodu = '';
   girisYapildi = false;
   ogrenciOturumSil();
+  try { localStorage.removeItem('mrt_admin_oturum_hint'); } catch (e) {}
   fetch('/api/yonetici-cikis', { method: 'POST' }).catch(function () {});
   davetHeartbeatDurdur();
   davetCanliYenileDurdur();
@@ -1086,16 +1092,18 @@ async function yoneticiGiris() {
     return;
   }
 
+  var hatirlaEl = document.getElementById('yoneticiHatirlaChk');
+  var hatirla = hatirlaEl ? Boolean(hatirlaEl.checked) : true;
   try {
     var resp = await fetch('/api/yonetici-giris', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sifre: raw })
+      body: JSON.stringify({ sifre: raw, hatirla: hatirla })
     });
     var data = await resp.json();
     if (resp.ok && data.ok && data.token) {
       errEl.innerText = '';
-      adminGirisTamamla(data.token, data.recoveryCode || '');
+      adminGirisTamamla(data.token, data.recoveryCode || '', Boolean(data.remember));
       return;
     }
     if (data.needsSetup) {
@@ -4082,7 +4090,8 @@ function isInAppBrowser() {
 function pwaKurButonuGuncelle() {
   var btn = document.getElementById('pwaKurBtn');
   if (!btn) return;
-  btn.style.display = isStandaloneMode() ? 'none' : 'inline-block';
+  btn.style.display = 'inline-block';
+  btn.innerText = isStandaloneMode() ? '🔄 PWA Güncelle / Yenile' : '📲 PWA Olarak Yükle';
 }
 
 function pwaModalAc(htmlIcerik) {
@@ -4368,8 +4377,10 @@ async function oturumuGeriYukle() {
     return;
   }
 
-  // 1) Check verified HttpOnly admin session cookie (preserves admin login when returning from sozluk.html)
-  if (kayitliOturum === 'admin') {
+  // 1) Check verified HttpOnly admin session cookie (preserves admin login across browser restarts when remembered)
+  var adminHint = '';
+  try { adminHint = localStorage.getItem('mrt_admin_oturum_hint') || ''; } catch (e) {}
+  if (kayitliOturum === 'admin' || adminHint === '1') {
     if (ekran) ekran.style.display = 'none';
   }
   try {
@@ -4379,7 +4390,10 @@ async function oturumuGeriYukle() {
       if (data && data.isAdmin) {
         isAdmin = true;
         girisYapildi = true;
-        try { sessionStorage.setItem('mrt_oturum', 'admin'); } catch (e) {}
+        try {
+          sessionStorage.setItem('mrt_oturum', 'admin');
+          if (data.remember) localStorage.setItem('mrt_admin_oturum_hint', '1');
+        } catch (e) {}
         if (ekran) ekran.style.display = 'none';
         document.documentElement.classList.remove('oturum-hazir');
         var dkAdmin = document.getElementById('devamKutusu');
@@ -4398,6 +4412,7 @@ async function oturumuGeriYukle() {
     }
   } catch (e) {}
 
+  try { localStorage.removeItem('mrt_admin_oturum_hint'); } catch (e) {}
   if (kayitliOturum) {
     try { sessionStorage.removeItem('mrt_oturum'); } catch (e) {}
   }

@@ -221,9 +221,10 @@
         var urlD=(sp.get('davet')||'').replace(/\s/g,'').replace(/[^a-zA-Z0-9-]/g,'').toUpperCase();
         var ot=sessionStorage.getItem('mrt_oturum');
         var lsOt=localStorage.getItem('mrt_oturum');
+        var lsAdminHint=localStorage.getItem('mrt_admin_oturum_hint');
         var lsKod=(localStorage.getItem('mrt_davet_kod')||'').replace(/\s/g,'').replace(/[^a-zA-Z0-9-]/g,'').toUpperCase();
         if(!sp.get('kurtar')&&(!urlD||(lsOt==='ogrenci'&&lsKod&&lsKod===urlD))){
-          if(ot==='ogrenci'||ot==='admin'||(lsOt==='ogrenci'&&lsKod)){
+          if(ot==='ogrenci'||ot==='admin'||lsAdminHint==='1'||(lsOt==='ogrenci'&&lsKod)){
             document.documentElement.classList.add('oturum-hazir');
           }
         }
@@ -318,7 +319,11 @@
           <button class="btn g" type="button" onclick="yoneticiIlkKurulum()">YONETICI SIFRESINI OLUSTUR</button>
         </div>
         <div id="yoneticiGirisKutusu">
-          <input id="yoneticiSifreInput" placeholder="Yonetici sifreni yaz" type="password" onkeydown="if(event.key==='Enter') yoneticiGiris()">
+          <input id="yoneticiSifreInput" placeholder="Yonetici sifreni yaz" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter') yoneticiGiris()">
+          <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none">
+            <input id="yoneticiHatirlaChk" type="checkbox" checked style="width:auto;margin:0;padding:0;accent-color:var(--accent)">
+            <span>Bu cihazda beni hatırla (şifre sormadan gir)</span>
+          </label>
           <button class="btn" type="button" onclick="yoneticiGiris()">YONETICI GIRISI</button>
         </div>
         <div id="yoneticiKurtarmaKutusu" style="display:none;background:#FEF3C7;border:2px solid #F59E0B;padding:12px;border-radius:12px;margin-top:10px;text-align:left;color:#0f172a">

@@ -179,6 +179,7 @@ const SOZLUK_CACHE_MAX = 300;
 const DATA_DIR = path.join(__dirname, '.data');
 const AUTH_STORE_PATH = path.join(DATA_DIR, 'auth-store.json');
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const ADMIN_REMEMBER_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year sliding remember-me session
 
 function loadAuthStore() {
   try {
@@ -352,27 +353,34 @@ async function verifyPasswordScrypt(password, storedHash) {
   return crypto.timingSafeEqual(expectedBuf, derivedBuf);
 }
 
-function createAdminToken() {
-  const payload = Buffer.from(JSON.stringify({ role: 'admin', exp: Date.now() + ADMIN_TOKEN_TTL_MS })).toString('base64url');
+function createAdminToken(remember = false) {
+  const rem = Boolean(remember);
+  const ttl = rem ? ADMIN_REMEMBER_TTL_MS : ADMIN_TOKEN_TTL_MS;
+  const payload = Buffer.from(JSON.stringify({ role: 'admin', rem, exp: Date.now() + ttl })).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-function verifyAdminToken(token) {
-  if (typeof token !== 'string' || !token.includes('.')) return false;
+function parseAdminToken(token) {
+  if (typeof token !== 'string' || !token.includes('.')) return null;
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
   const [payload, sig] = parts;
   const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return parsed && parsed.role === 'admin' && typeof parsed.exp === 'number' && parsed.exp > Date.now();
-  } catch {
-    return false;
-  }
+    if (parsed && parsed.role === 'admin' && typeof parsed.exp === 'number' && parsed.exp > Date.now()) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function verifyAdminToken(token) {
+  return Boolean(parseAdminToken(token));
 }
 
 function getCookieValue(req, name) {
@@ -390,13 +398,13 @@ function getCookieValue(req, name) {
   return '';
 }
 
-function setAdminSessionCookie(req, res, token) {
+function setAdminSessionCookie(req, res, token, remember = false) {
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.cookie('mrt_admin_session', token, {
     httpOnly: true,
     sameSite: isHttps ? 'none' : 'lax',
     secure: Boolean(isHttps),
-    maxAge: ADMIN_TOKEN_TTL_MS,
+    maxAge: remember ? ADMIN_REMEMBER_TTL_MS : ADMIN_TOKEN_TTL_MS,
     path: '/',
   });
 }
@@ -448,7 +456,16 @@ app.get('/api/yonetici-durum', (req, res) => {
 
 app.get('/api/yonetici-oturum', (req, res) => {
   const token = extractAdminToken(req);
-  res.json({ isAdmin: verifyAdminToken(token), hasRecoveryKey: Boolean(authStore.recoveryHash) });
+  const parsed = parseAdminToken(token);
+  if (parsed && parsed.rem) {
+    const refreshed = createAdminToken(true);
+    setAdminSessionCookie(req, res, refreshed, true);
+  }
+  res.json({
+    isAdmin: Boolean(parsed),
+    remember: Boolean(parsed && parsed.rem),
+    hasRecoveryKey: Boolean(authStore.recoveryHash),
+  });
 });
 
 app.post('/api/yonetici-cikis', (req, res) => {
@@ -469,9 +486,10 @@ app.post('/api/yonetici-kurulum', async (req, res) => {
     authStore.adminHash = await hashPasswordScrypt(sifre);
     authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(recoveryCode));
     saveAuthStore();
-    const token = createAdminToken();
-    setAdminSessionCookie(req, res, token);
-    return res.status(201).json({ ok: true, token, recoveryCode });
+    const remember = req.body?.hatirla !== false;
+    const token = createAdminToken(remember);
+    setAdminSessionCookie(req, res, token, remember);
+    return res.status(201).json({ ok: true, token, remember, recoveryCode });
   } catch {
     return res.status(500).json({ ok: false, error: 'Sifre olusturulurken hata olustu.' });
   }
@@ -503,9 +521,10 @@ async function handleAdminLogin(req, res) {
       authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(initialRecoveryCode));
       saveAuthStore();
     }
-    const token = createAdminToken();
-    setAdminSessionCookie(req, res, token);
-    return res.status(200).json({ ok: true, token, recoveryCode: initialRecoveryCode });
+    const remember = Boolean(req.body?.hatirla);
+    const token = createAdminToken(remember);
+    setAdminSessionCookie(req, res, token, remember);
+    return res.status(200).json({ ok: true, token, remember, recoveryCode: initialRecoveryCode });
   }
   return res.status(401).json({ ok: false, error: 'Yonetici sifresi yanlis.' });
 }
@@ -571,9 +590,10 @@ app.post('/api/yonetici-kurtar', async (req, res) => {
     authStore.adminHash = await hashPasswordScrypt(yeniSifre);
     authStore.recoveryHash = await hashPasswordScrypt(normalizeRecoveryCode(nextRecoveryCode));
     saveAuthStore();
-    const token = createAdminToken();
-    setAdminSessionCookie(req, res, token);
-    return res.json({ ok: true, token, recoveryCode: nextRecoveryCode });
+    const remember = req.body?.hatirla !== false;
+    const token = createAdminToken(remember);
+    setAdminSessionCookie(req, res, token, remember);
+    return res.json({ ok: true, token, remember, recoveryCode: nextRecoveryCode });
   } catch {
     return res.status(500).json({ ok: false, error: 'Sifre sifirlanirken hata olustu.' });
   }

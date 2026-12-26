@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mert-ingilizce-v24';
+const CACHE_NAME = 'mert-ingilizce-v26';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
