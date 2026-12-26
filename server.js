@@ -217,6 +217,79 @@ function saveAuthStore() {
 
 saveAuthStore();
 
+const PROGRESS_STORE_PATH = path.join(DATA_DIR, 'progress-store.json');
+const ALLOWED_PROGRESS_KEYS = new Set([
+  'mrt_puan',
+  'mrt_seri',
+  'mrt_son_giris',
+  'mrt_seviye',
+  'mrt_mod',
+  'mrt_ses',
+  'mrt_mikrofon',
+  'mrt_bilemediklerim',
+  'mrt_sertifikalar',
+  'mrt_sertifika_isim',
+  'mrt_hikaye_tamam',
+  'mrt_emma_hafiza',
+  'mrt_emma_gecmis',
+  'mrt_test_durum',
+  'mrt_yds_durum',
+  'mrt_kaldigim_yer',
+  'mrt_tema',
+  'mrt_gunluk_gorev',
+  'mrt_hiz_rekor',
+  'mrt_deyim_ogrenilen',
+]);
+
+function loadProgressStore() {
+  try {
+    if (fs.existsSync(PROGRESS_STORE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(PROGRESS_STORE_PATH, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch (err) {
+    console.error('[ProgressStore Load Error]', err.message);
+  }
+  return {};
+}
+
+const progressStore = loadProgressStore();
+
+function saveProgressStore() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(PROGRESS_STORE_PATH, JSON.stringify(progressStore, null, 2), { mode: 0o600 });
+  } catch (err) {
+    console.error('[ProgressStore Save Error]', err.message);
+  }
+}
+
+function normalizeInviteCode(raw) {
+  return String(raw || '').replace(/\s/g, '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+}
+
+function resolveDeviceId(req, rawDeviceId) {
+  const clean = typeof rawDeviceId === 'string' ? rawDeviceId.trim() : '';
+  return /^[a-zA-Z0-9_-]{6,64}$/.test(clean)
+    ? clean
+    : 'fp_' + crypto.createHash('sha256').update(getClientIp(req) + '|' + String(req.headers['user-agent'] || '')).digest('hex').slice(0, 12);
+}
+
+function sanitizeProgressKeys(rawKeys) {
+  if (!rawKeys || typeof rawKeys !== 'object' || Array.isArray(rawKeys)) return null;
+  const clean = {};
+  let totalLen = 0;
+  for (const [k, v] of Object.entries(rawKeys)) {
+    if (!ALLOWED_PROGRESS_KEYS.has(k) || typeof v !== 'string') continue;
+    totalLen += v.length;
+    if (totalLen > 250000) return null;
+    clean[k] = v;
+  }
+  return clean;
+}
+
 const SESSION_SECRET = process.env.SESSION_SECRET || authStore.sessionSecret;
 const authRateMap = new Map(); // key -> { count, resetAt }
 
@@ -508,20 +581,26 @@ app.post('/api/yonetici-kurtar', async (req, res) => {
 
 const MAX_DEVICES_PER_INVITE = 3;
 
-function parseDeviceInfo(req) {
+function parseDeviceInfo(req, hint) {
   const ua = String(req.headers['user-agent'] || '');
+  const h = hint && typeof hint === 'object' ? hint : {};
+  const touchPoints = Number(h.touchPoints) || 0;
+  const minDim = Number(h.minDim) || 0;
+  const platform = String(h.platform || '');
+  const isIpadDesktopUA = /Macintosh/i.test(ua) && touchPoints > 1 && (/MacIntel/i.test(platform) || !platform);
+
   let tur = 'Cihaz';
-  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+  if (isIpadDesktopUA || /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (touchPoints > 1 && minDim >= 600 && minDim < 1100)) {
     tur = 'Tablet';
-  } else if (/iPhone|iPod|Mobile|Windows Phone|BlackBerry/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua))) {
+  } else if (/iPhone|iPod|Mobile|Windows Phone|BlackBerry/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua)) || (touchPoints > 0 && minDim > 0 && minDim < 600)) {
     tur = 'Telefon';
   } else if (/Windows|Macintosh|Mac OS X|Linux|CrOS/i.test(ua)) {
     tur = 'Bilgisayar';
   }
 
   let os = 'Bilinmeyen';
-  if (/iPhone/i.test(ua)) os = 'iPhone';
-  else if (/iPad/i.test(ua)) os = 'iPad';
+  if (isIpadDesktopUA || /iPad/i.test(ua)) os = 'iPad';
+  else if (/iPhone/i.test(ua)) os = 'iPhone';
   else if (/Android/i.test(ua)) os = 'Android';
   else if (/Windows/i.test(ua)) os = 'Windows';
   else if (/Macintosh|Mac OS X/i.test(ua)) os = 'Mac';
@@ -723,6 +802,10 @@ app.delete('/api/davetler/:kod', requireAdmin, (req, res) => {
     authStore.invites.splice(idx, 1);
     clearInviteHeartbeat(kod);
     saveAuthStore();
+    if (Object.prototype.hasOwnProperty.call(progressStore, kod)) {
+      delete progressStore[kod];
+      saveProgressStore();
+    }
   }
   res.json({ ok: true, ...buildInvitesPayload() });
 });
@@ -746,8 +829,7 @@ app.delete('/api/davetler/:kod/cihaz/:cihazId', requireAdmin, (req, res) => {
 });
 
 app.post('/api/davet-aktif', (req, res) => {
-  const raw = typeof req.body?.kod === 'string' ? req.body.kod : '';
-  const kod = raw.replace(/\s/g, '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+  const kod = normalizeInviteCode(req.body?.kod);
   if (!kod) {
     return res.status(401).json({ ok: false, error: 'Oturum kodu eksik.' });
   }
@@ -759,17 +841,71 @@ app.post('/api/davet-aktif', (req, res) => {
     return res.status(403).json({ ok: false, error: 'Bu davetiye kodu yonetici tarafindan gecici olarak durduruldu.' });
   }
   if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
-  const rawDeviceId = typeof req.body?.cihazId === 'string' ? req.body.cihazId.trim() : '';
-  const deviceId = /^[a-zA-Z0-9_-]{6,64}$/.test(rawDeviceId)
-    ? rawDeviceId
-    : 'fp_' + crypto.createHash('sha256').update(getClientIp(req) + '|' + String(req.headers['user-agent'] || '')).digest('hex').slice(0, 12);
+  const deviceId = resolveDeviceId(req, req.body?.cihazId);
   const existingDevice = invite.cihazlar.find((c) => c.id === deviceId);
   if (!existingDevice) {
     return res.status(403).json({ ok: false, error: 'Bu cihazdaki erisim yonetici tarafindan kaldirilmis. Lutfen tekrar giris yapin.' });
   }
+  if (req.body?.cihazHint && typeof req.body.cihazHint === 'object') {
+    const { tur, etiket } = parseDeviceInfo(req, req.body.cihazHint);
+    if (existingDevice.tur !== tur || existingDevice.etiket !== etiket) {
+      existingDevice.tur = tur;
+      existingDevice.etiket = etiket;
+      saveAuthStore();
+    }
+  }
   touchInviteHeartbeat(kod, deviceId, invite);
   return res.json({ ok: true });
 });
+
+function verifyProgressAccess(req, kodRaw, deviceIdRaw) {
+  const kod = normalizeInviteCode(kodRaw);
+  if (!kod) return { ok: false, status: 401, error: 'Oturum kodu eksik.' };
+  const invite = authStore.invites.find((d) => d.kod === kod);
+  if (!invite) return { ok: false, status: 403, error: 'Davetiye kodu gecersiz veya silinmis.' };
+  if (invite.aktif === false) return { ok: false, status: 403, error: 'Davetiye kodu gecici olarak durduruldu.' };
+  if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
+  const deviceId = resolveDeviceId(req, deviceIdRaw);
+  const existingDevice = invite.cihazlar.find((c) => c.id === deviceId);
+  if (!existingDevice) return { ok: false, status: 403, error: 'Cihaz kaydi bulunamadi.' };
+  return { ok: true, kod, deviceId, invite };
+}
+
+app.get('/api/ilerleme', (req, res) => {
+  const check = verifyProgressAccess(req, req.query?.kod, req.query?.cihazId);
+  if (!check.ok) return res.status(check.status).json({ ok: false, error: check.error });
+  const entry = progressStore[check.kod];
+  if (!entry || typeof entry !== 'object') {
+    return res.json({ ok: true, updatedAt: 0, keys: {} });
+  }
+  return res.json({
+    ok: true,
+    updatedAt: Number(entry.updatedAt) || 0,
+    keys: entry.keys && typeof entry.keys === 'object' ? entry.keys : {},
+  });
+});
+
+function handleSaveProgress(req, res) {
+  let payload = req.body;
+  if (typeof payload === 'string') {
+    try { payload = JSON.parse(payload); } catch { payload = {}; }
+  }
+  const check = verifyProgressAccess(req, payload?.kod, payload?.cihazId);
+  if (!check.ok) return res.status(check.status).json({ ok: false, error: check.error });
+  const cleanKeys = sanitizeProgressKeys(payload?.keys);
+  if (!cleanKeys) return res.status(400).json({ ok: false, error: 'Gecersiz ilerleme verisi.' });
+  const updatedAt = Date.now();
+  progressStore[check.kod] = {
+    updatedAt,
+    keys: cleanKeys,
+  };
+  saveProgressStore();
+  touchInviteHeartbeat(check.kod, check.deviceId, check.invite);
+  return res.json({ ok: true, updatedAt });
+}
+
+app.put('/api/ilerleme', handleSaveProgress);
+app.post('/api/ilerleme', handleSaveProgress);
 
 app.post('/api/davet-dogrula', (req, res) => {
   const rateKey = 'invite:' + getClientIp(req);
@@ -781,8 +917,7 @@ app.post('/api/davet-dogrula', (req, res) => {
     });
   }
 
-  const raw = typeof req.body?.kod === 'string' ? req.body.kod : '';
-  const kod = raw.replace(/\s/g, '').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+  const kod = normalizeInviteCode(req.body?.kod);
   const silentCheck = Boolean(req.body?.silentCheck);
 
   if (!kod) {
@@ -812,11 +947,9 @@ app.post('/api/davet-dogrula', (req, res) => {
   clearRateLimit(rateKey);
   if (!Array.isArray(invite.cihazlar)) invite.cihazlar = [];
 
-  const rawDeviceId = typeof req.body?.cihazId === 'string' ? req.body.cihazId.trim() : '';
-  const deviceId = /^[a-zA-Z0-9_-]{6,64}$/.test(rawDeviceId)
-    ? rawDeviceId
-    : 'fp_' + crypto.createHash('sha256').update(getClientIp(req) + '|' + String(req.headers['user-agent'] || '')).digest('hex').slice(0, 12);
+  const deviceId = resolveDeviceId(req, req.body?.cihazId);
   const existingDevice = invite.cihazlar.find((c) => c.id === deviceId);
+  const { tur, etiket } = parseDeviceInfo(req, req.body?.cihazHint);
 
   if (silentCheck) {
     if (!existingDevice) {
@@ -825,29 +958,47 @@ app.post('/api/davet-dogrula', (req, res) => {
         error: 'Bu cihazdaki erisim yonetici tarafindan kaldirilmis. Lutfen tekrar giris yapin.',
       });
     }
+    if (existingDevice.tur !== tur || existingDevice.etiket !== etiket) {
+      existingDevice.tur = tur;
+      existingDevice.etiket = etiket;
+      saveAuthStore();
+    }
     touchInviteHeartbeat(kod, deviceId, invite);
     return res.json({ ok: true, mode: 'invite', kod, cihazSayisi: invite.cihazlar.length, maxCihaz: MAX_DEVICES_PER_INVITE });
   }
 
-  if (!existingDevice && invite.cihazlar.length >= MAX_DEVICES_PER_INVITE) {
-    return res.status(403).json({
-      ok: false,
-      error: `Bu davetiye kodu en fazla ${MAX_DEVICES_PER_INVITE} farkli cihazda kullanilabilir (${invite.cihazlar.length}/${MAX_DEVICES_PER_INVITE} dolu). Eski bir cihazi kaldirmak icin yoneticiye basvurun.`,
+  let targetDevice = existingDevice;
+  if (!targetDevice && invite.cihazlar.length >= MAX_DEVICES_PER_INVITE) {
+    const devMap = activeInviteSessions.get(kod);
+    const nowMs = Date.now();
+    const reusable = invite.cihazlar.find((c) => {
+      if (c.etiket !== etiket) return false;
+      const liveMs = devMap ? (devMap.get(c.id) || 0) : 0;
+      return !(liveMs > 0 && nowMs - liveMs < ONLINE_WINDOW_MS);
     });
+    if (reusable) {
+      clearInviteHeartbeat(kod, reusable.id);
+      reusable.id = deviceId;
+      targetDevice = reusable;
+    } else {
+      return res.status(403).json({
+        ok: false,
+        error: `Bu davetiye kodu en fazla ${MAX_DEVICES_PER_INVITE} farkli cihazda kullanilabilir (${invite.cihazlar.length}/${MAX_DEVICES_PER_INVITE} dolu). Eski bir cihazi kaldirmak icin yoneticiye basvurun.`,
+      });
+    }
   }
 
-  const { tur, etiket } = parseDeviceInfo(req);
   const nowIso = new Date().toISOString();
   invite.kullanimSayisi = (Number(invite.kullanimSayisi) || 0) + 1;
   invite.sonGiris = nowIso;
   invite.sonAktivite = nowIso;
 
-  if (existingDevice) {
-    existingDevice.tur = tur;
-    existingDevice.etiket = etiket;
-    existingDevice.sonGiris = nowIso;
-    existingDevice.sonGorulme = nowIso;
-    existingDevice.girisSayisi = (Number(existingDevice.girisSayisi) || 0) + 1;
+  if (targetDevice) {
+    targetDevice.tur = tur;
+    targetDevice.etiket = etiket;
+    targetDevice.sonGiris = nowIso;
+    targetDevice.sonGorulme = nowIso;
+    targetDevice.girisSayisi = (Number(targetDevice.girisSayisi) || 0) + 1;
   } else {
     invite.cihazlar.push({
       id: deviceId,

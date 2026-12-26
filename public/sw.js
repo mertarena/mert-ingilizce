@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mert-ingilizce-v19';
+const CACHE_NAME = 'mert-ingilizce-v24';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   '/icon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
+  '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png'
 ];
 

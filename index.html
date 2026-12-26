@@ -218,13 +218,22 @@
     (function(){
       try{
         var sp=new URLSearchParams(window.location.search);
-        if(!sp.get('davet')&&!sp.get('kurtar')){
-          var ot=sessionStorage.getItem('mrt_oturum');
-          if(ot==='ogrenci'||ot==='admin'){
+        var urlD=(sp.get('davet')||'').replace(/\s/g,'').replace(/[^a-zA-Z0-9-]/g,'').toUpperCase();
+        var ot=sessionStorage.getItem('mrt_oturum');
+        var lsOt=localStorage.getItem('mrt_oturum');
+        var lsKod=(localStorage.getItem('mrt_davet_kod')||'').replace(/\s/g,'').replace(/[^a-zA-Z0-9-]/g,'').toUpperCase();
+        if(!sp.get('kurtar')&&(!urlD||(lsOt==='ogrenci'&&lsKod&&lsKod===urlD))){
+          if(ot==='ogrenci'||ot==='admin'||(lsOt==='ogrenci'&&lsKod)){
             document.documentElement.classList.add('oturum-hazir');
           }
         }
       }catch(e){}
+      window.__pwaDeferredPrompt=null;
+      window.addEventListener('beforeinstallprompt',function(e){
+        e.preventDefault();
+        window.__pwaDeferredPrompt=e;
+        if(typeof window.__pwaPromptHazir==='function')window.__pwaPromptHazir(e);
+      });
     })();
   </script>
 </head>
@@ -355,7 +364,7 @@
         <button type="button" id="ustMod-eng-eng" onclick="setMod('eng-eng')" style="background:#22c55e;color:#fff;border:2px solid transparent;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer">📘 ENG → ENG</button>
       </div>
       <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
-        <button id="pwaKurBtn" class="btn g" type="button" onclick="pwaKurTikla()" style="width:auto;padding:8px 16px;margin-top:0;background:#0f172a">📲 Telefona Kur (PWA)</button>
+        <button id="pwaKurBtn" class="btn g" type="button" onclick="pwaKurTikla()" style="width:auto;padding:8px 16px;margin-top:0;background:#0f172a">📲 PWA Olarak Yükle</button>
         <button class="btn y" type="button" onclick="goster('sayfa12')" style="width:auto;padding:8px 16px;margin-top:0">📖 Kullanım Kılavuzu</button>
         <button class="btn kirmizi" type="button" onclick="cikisYap()" style="width:auto;padding:8px 18px;margin-top:0">CIKIS YAP</button>
       </div>
@@ -373,6 +382,8 @@
     <div style="background:var(--card);width:100%;max-width:420px;padding:22px;border-radius:18px;text-align:left;color:var(--text);border:1px solid var(--border)">
       <h3 style="margin-top:0;color:var(--accent)">📲 Telefona Uygulama Olarak Kur (PWA)</h3>
       <div id="pwaModalIcerik" style="line-height:1.6;font-size:14px"></div>
+      <p id="pwaModalDurum" style="display:none;font-size:12px;font-weight:bold;color:#b45309;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:8px 10px;margin:10px 0 0"></p>
+      <button id="pwaModalYukleBtn" class="btn" type="button" onclick="pwaModalYukleTikla()" style="background:var(--accent)">📲 PWA Olarak Yükle / Güncelle</button>
       <button class="btn g" type="button" onclick="pwaModalKapat()">Anladım, Kapat</button>
     </div>
   </div>

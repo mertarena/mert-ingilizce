@@ -533,10 +533,7 @@ function cikisOnayla() {
   adminToken = '';
   sonKurtarmaKodu = '';
   girisYapildi = false;
-  try {
-    sessionStorage.removeItem('mrt_oturum');
-    sessionStorage.removeItem('mrt_davet_kod');
-  } catch (e) {}
+  ogrenciOturumSil();
   fetch('/api/yonetici-cikis', { method: 'POST' }).catch(function () {});
   davetHeartbeatDurdur();
   davetCanliYenileDurdur();
@@ -574,6 +571,63 @@ async function davetListesiniTemizle() {
     }
   } catch (e) {}
   davetListesiniGoster();
+}
+
+function ogrenciOturumKaydet(kod) {
+  try {
+    sessionStorage.setItem('mrt_oturum', 'ogrenci');
+    sessionStorage.setItem('mrt_davet_kod', kod);
+  } catch (e) {}
+  try {
+    localStorage.setItem('mrt_oturum', 'ogrenci');
+    localStorage.setItem('mrt_davet_kod', kod);
+  } catch (e) {}
+}
+
+function ogrenciOturumOku() {
+  var ssOt = '';
+  var ssKod = '';
+  var lsOt = '';
+  var lsKod = '';
+  try {
+    ssOt = sessionStorage.getItem('mrt_oturum') || '';
+    ssKod = sessionStorage.getItem('mrt_davet_kod') || '';
+  } catch (e) {}
+  try {
+    lsOt = localStorage.getItem('mrt_oturum') || '';
+    lsKod = localStorage.getItem('mrt_davet_kod') || '';
+  } catch (e) {}
+  if (ssOt === 'admin') return { oturum: 'admin', kod: '' };
+  if (ssOt === 'ogrenci' && ssKod) return { oturum: 'ogrenci', kod: ssKod };
+  if (lsOt === 'ogrenci' && lsKod) return { oturum: 'ogrenci', kod: lsKod };
+  return { oturum: '', kod: '' };
+}
+
+function ogrenciOturumSil() {
+  try {
+    sessionStorage.removeItem('mrt_oturum');
+    sessionStorage.removeItem('mrt_davet_kod');
+  } catch (e) {}
+  try {
+    localStorage.removeItem('mrt_oturum');
+    localStorage.removeItem('mrt_davet_kod');
+    localStorage.removeItem('mrt_senkron_ts');
+  } catch (e) {}
+}
+
+function getCihazHint() {
+  try {
+    var sw = Number(window.screen && window.screen.width) || 0;
+    var sh = Number(window.screen && window.screen.height) || 0;
+    return {
+      touchPoints: Number(navigator.maxTouchPoints) || 0,
+      minDim: sw && sh ? Math.min(sw, sh) : 0,
+      maxDim: sw && sh ? Math.max(sw, sh) : 0,
+      platform: String(navigator.platform || '').slice(0, 40)
+    };
+  } catch (e) {
+    return null;
+  }
 }
 
 function getCihazId() {
@@ -704,7 +758,7 @@ async function davetHeartbeatGonder() {
     var resp = await fetch('/api/davet-aktif', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kod: ogrenciAktifKod, cihazId: getCihazId() })
+      body: JSON.stringify({ kod: ogrenciAktifKod, cihazId: getCihazId(), cihazHint: getCihazHint() })
     });
     if (resp.status === 401 || resp.status === 403) {
       var errMsg = 'Davetiye kodunuz artik gecerli degil veya durduruldu.';
@@ -714,10 +768,7 @@ async function davetHeartbeatGonder() {
       } catch (e) {}
       davetHeartbeatDurdur();
       girisYapildi = false;
-      try {
-        sessionStorage.removeItem('mrt_oturum');
-        sessionStorage.removeItem('mrt_davet_kod');
-      } catch (e) {}
+      ogrenciOturumSil();
       var ekran = document.getElementById('davetEkrani');
       if (ekran) ekran.style.display = 'flex';
       var he = document.getElementById('davetHata');
@@ -728,7 +779,9 @@ async function davetHeartbeatGonder() {
 }
 
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible') {
+  if (document.visibilityState === 'hidden') {
+    if (typeof ilerlemeBulutGonderAcil === 'function') ilerlemeBulutGonderAcil();
+  } else if (document.visibilityState === 'visible') {
     if (girisYapildi && !isAdmin && ogrenciAktifKod) {
       davetHeartbeatGonder();
     } else if (girisYapildi && isAdmin) {
@@ -736,6 +789,10 @@ document.addEventListener('visibilitychange', function () {
       if (s11 && s11.classList.contains('aktif')) davetListesiniGoster(true);
     }
   }
+});
+
+window.addEventListener('pagehide', function () {
+  if (typeof ilerlemeBulutGonderAcil === 'function') ilerlemeBulutGonderAcil();
 });
 
 function davetListesiniCiz(liste, maxCihaz) {
@@ -984,7 +1041,7 @@ async function davetGiris() {
     var resp = await fetch('/api/davet-dogrula', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kod: k, cihazId: getCihazId() })
+      body: JSON.stringify({ kod: k, cihazId: getCihazId(), cihazHint: getCihazHint() })
     });
     var data = await resp.json();
     if (!resp.ok || !data.ok) {
@@ -999,10 +1056,7 @@ async function davetGiris() {
   isAdmin = false;
   adminToken = '';
   girisYapildi = true;
-  try {
-    sessionStorage.setItem('mrt_oturum', 'ogrenci');
-    sessionStorage.setItem('mrt_davet_kod', k);
-  } catch (e) {}
+  ogrenciOturumKaydet(k);
   davetiyeButonSil();
   var dl = document.getElementById('davetListesi');
   if (dl) dl.innerHTML = '';
@@ -1014,6 +1068,7 @@ async function davetGiris() {
   if (ds) ds.style.display = 'none';
   document.getElementById('davetEkrani').style.display = 'none';
   davetHeartbeatBaslat(k);
+  await ilerlemeBulutSenkronla(k);
   goster('sayfa1');
 }
 
@@ -3751,6 +3806,184 @@ var YEDEK_ANAHTARLAR = [
   'mrt_deyim_ogrenilen'
 ];
 
+// ---- Cross-Device Cloud Progress Sync (tied to Invite Code + Registered Device) ----
+var senkronUygulaniyor = false;
+var senkronKayitTimer = null;
+var senkronKirli = false;
+
+function senkronAnahtarTopla() {
+  var keys = {};
+  YEDEK_ANAHTARLAR.forEach(function (k) {
+    try {
+      var val = localStorage.getItem(k);
+      if (val !== null) keys[k] = val;
+    } catch (e) {}
+  });
+  return keys;
+}
+
+function senkronUIYenile() {
+  try {
+    puan = parseInt(localStorage.getItem('mrt_puan') || '0', 10) || 0;
+    var p1 = document.getElementById('puan');
+    var p2 = document.getElementById('puan2');
+    if (p1) p1.innerText = puan;
+    if (p2) p2.innerText = puan;
+    var srEl = document.getElementById('seri');
+    if (srEl) srEl.innerText = parseInt(localStorage.getItem('mrt_seri') || '0', 10) || 0;
+
+    var sl = localStorage.getItem('mrt_seviye');
+    if (sl && ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(sl) !== -1) seviye = sl;
+    var md = localStorage.getItem('mrt_mod');
+    if (md && ['tr-eng', 'eng-tr', 'eng-eng'].indexOf(md) !== -1) aktifMod = md;
+    sesAcik = localStorage.getItem('mrt_ses') !== 'kapali';
+    mikrofonAcik = localStorage.getItem('mrt_mikrofon') !== 'kapali';
+
+    var td = JSON.parse(localStorage.getItem('mrt_test_durum') || '{}');
+    if (td && typeof td === 'object') testDurum = td;
+    var yd = JSON.parse(localStorage.getItem('mrt_yds_durum') || '{}');
+    if (yd && typeof yd === 'object') ydsDurum = yd;
+    var ht = JSON.parse(localStorage.getItem('mrt_hikaye_tamam') || '{}');
+    if (ht && typeof ht === 'object') hikayeTamamlanan = ht;
+    var eh = JSON.parse(localStorage.getItem('mrt_emma_hafiza') || 'null');
+    if (eh && typeof eh === 'object') emmaHafiza = Object.assign({ isim: '', sevdigi: '', duygu: '', sayac: 0 }, eh);
+    var eg = JSON.parse(localStorage.getItem('mrt_emma_gecmis') || '[]');
+    if (Array.isArray(eg)) emmaGecmis = eg;
+
+    temaBaslat();
+    setMod(aktifMod);
+    seviyeSec(seviye);
+    xpBarGuncelle();
+    gunlukGorevCiz();
+    yolHaritasiGuncelle();
+    gununDeyimiGoster();
+    hizYarisiHazirla();
+    bilemediklerim = getBilemediklerim();
+    bilemediklerimiGoster();
+    sertifikaGoster();
+    hikayeleriGoster();
+    sesButonlariniGuncelle();
+    mikrofonButonlariniGuncelle();
+    emmaGecmisCiz();
+    tekrarOzetGuncelle();
+  } catch (e) {}
+}
+
+function ilerlemeBulutKaydetPlanla() {
+  if (senkronUygulaniyor || isAdmin || !girisYapildi || !ogrenciAktifKod) return;
+  senkronKirli = true;
+  if (senkronKayitTimer) clearTimeout(senkronKayitTimer);
+  senkronKayitTimer = setTimeout(function () {
+    senkronKayitTimer = null;
+    ilerlemeBulutGonder();
+  }, 2200);
+}
+
+async function ilerlemeBulutGonder(force) {
+  if (senkronUygulaniyor || isAdmin || !girisYapildi || !ogrenciAktifKod) return;
+  if (!force && !senkronKirli) return;
+  senkronKirli = false;
+  try {
+    var resp = await fetch('/api/ilerleme', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kod: ogrenciAktifKod,
+        cihazId: getCihazId(),
+        keys: senkronAnahtarTopla()
+      })
+    });
+    if (resp.ok) {
+      var data = await resp.json();
+      if (data && data.updatedAt) {
+        try { localStorage.setItem('mrt_senkron_ts', String(data.updatedAt)); } catch (e) {}
+      }
+    }
+  } catch (e) {
+    senkronKirli = true;
+  }
+}
+
+function ilerlemeBulutGonderAcil() {
+  if (senkronUygulaniyor || isAdmin || !girisYapildi || !ogrenciAktifKod || !senkronKirli) return;
+  if (senkronKayitTimer) {
+    clearTimeout(senkronKayitTimer);
+    senkronKayitTimer = null;
+  }
+  senkronKirli = false;
+  var payload = JSON.stringify({
+    kod: ogrenciAktifKod,
+    cihazId: getCihazId(),
+    keys: senkronAnahtarTopla()
+  });
+  try {
+    if (navigator.sendBeacon) {
+      var blob = new Blob([payload], { type: 'application/json' });
+      navigator.sendBeacon('/api/ilerleme', blob);
+      return;
+    }
+  } catch (e) {}
+  try {
+    fetch('/api/ilerleme', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true
+    }).catch(function () {});
+  } catch (e) {}
+}
+
+async function ilerlemeBulutSenkronla(kod) {
+  if (!kod || isAdmin) return;
+  try {
+    var url = '/api/ilerleme?kod=' + encodeURIComponent(kod) + '&cihazId=' + encodeURIComponent(getCihazId());
+    var resp = await fetch(url);
+    if (!resp.ok) return;
+    var data = await resp.json();
+    if (!data || !data.ok) return;
+    var serverTs = Number(data.updatedAt) || 0;
+    var serverKeys = data.keys && typeof data.keys === 'object' ? data.keys : {};
+    var localTs = 0;
+    var localPuan = 0;
+    var localHasData = false;
+    try {
+      localTs = parseInt(localStorage.getItem('mrt_senkron_ts') || '0', 10) || 0;
+      localPuan = parseInt(localStorage.getItem('mrt_puan') || '0', 10) || 0;
+      localHasData = localPuan > 0 || !!localStorage.getItem('mrt_test_durum') || !!localStorage.getItem('mrt_yds_durum') || !!localStorage.getItem('mrt_hikaye_tamam');
+    } catch (e) {}
+
+    if (serverTs > 0 && Object.keys(serverKeys).length > 0 && (serverTs > localTs || !localHasData)) {
+      senkronUygulaniyor = true;
+      try {
+        YEDEK_ANAHTARLAR.forEach(function (k) {
+          if (Object.prototype.hasOwnProperty.call(serverKeys, k) && typeof serverKeys[k] === 'string') {
+            localStorage.setItem(k, serverKeys[k]);
+          }
+        });
+        localStorage.setItem('mrt_senkron_ts', String(serverTs));
+      } finally {
+        senkronUygulaniyor = false;
+      }
+      senkronUIYenile();
+    } else if (localHasData && serverTs === 0) {
+      senkronKirli = true;
+      await ilerlemeBulutGonder(true);
+    }
+  } catch (e) {}
+}
+
+(function kurOtomatikSenkronHook() {
+  try {
+    var origSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      origSetItem.apply(this, arguments);
+      if (this === window.localStorage && !senkronUygulaniyor && YEDEK_ANAHTARLAR.indexOf(k) !== -1) {
+        ilerlemeBulutKaydetPlanla();
+      }
+    };
+  } catch (e) {}
+})();
+
 function ilerlemeYedekle() {
   var durumEl = document.getElementById('yedekDurum');
   try {
@@ -3829,7 +4062,18 @@ function isStandaloneMode() {
 
 function isIosCihaz() {
   try {
-    return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    var ua = navigator.userAgent || '';
+    var ipadDesktop = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+    return (/iphone|ipad|ipod/i.test(ua) || ipadDesktop) && !window.MSStream;
+  } catch (e) {
+    return false;
+  }
+}
+
+function isInAppBrowser() {
+  try {
+    var ua = navigator.userAgent || '';
+    return /WhatsApp|Instagram|FBAN|FBAV|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(ua);
   } catch (e) {
     return false;
   }
@@ -3844,7 +4088,16 @@ function pwaKurButonuGuncelle() {
 function pwaModalAc(htmlIcerik) {
   var modal = document.getElementById('pwaModal');
   var body = document.getElementById('pwaModalIcerik');
+  var durum = document.getElementById('pwaModalDurum');
+  var yBtn = document.getElementById('pwaModalYukleBtn');
   if (body) body.innerHTML = htmlIcerik;
+  if (durum) {
+    durum.innerText = '';
+    durum.style.display = 'none';
+  }
+  if (yBtn) {
+    yBtn.style.display = 'block';
+  }
   if (modal) modal.style.display = 'flex';
 }
 
@@ -3853,21 +4106,128 @@ function pwaModalKapat() {
   if (modal) modal.style.display = 'none';
 }
 
-async function pwaKurTikla() {
-  if (isStandaloneMode()) {
-    pwaModalAc('<p>✅ Uygulama zaten cihazına kurulmuş ve bağımsız uygulama modunda çalışıyor.</p>');
+async function pwaGuncelleVeYenile(durumEl) {
+  if (durumEl) {
+    durumEl.style.display = 'block';
+    durumEl.style.background = '#ecfdf5';
+    durumEl.style.borderColor = '#10b981';
+    durumEl.style.color = '#065f46';
+    durumEl.innerText = '🔄 En güncel sürüm indiriliyor, lütfen bekle...';
+  }
+  try {
+    if ('caches' in window) {
+      var keys = await caches.keys();
+      await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+    }
+    if ('serviceWorker' in navigator) {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(function (r) {
+        return r.update().catch(function () {});
+      }));
+    }
+  } catch (e) {}
+  setTimeout(function () {
+    window.location.reload();
+  }, 450);
+}
+
+async function pwaModalYukleTikla() {
+  var durum = document.getElementById('pwaModalDurum');
+  var promptEvent = pwaDeferredPrompt || window.__pwaDeferredPrompt || null;
+  if (promptEvent) {
+    try {
+      await promptEvent.prompt();
+      var choice = await promptEvent.userChoice;
+      pwaDeferredPrompt = null;
+      window.__pwaDeferredPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        pwaKurButonuGuncelle();
+        pwaModalKapat();
+      }
+      return;
+    } catch (e) {
+      pwaDeferredPrompt = null;
+      window.__pwaDeferredPrompt = null;
+    }
+  }
+  var inIframe = false;
+  try { inIframe = window.self !== window.top; } catch (e) { inIframe = true; }
+  if (inIframe) {
+    if (durum) {
+      durum.style.display = 'block';
+      durum.innerText = 'Önizleme ekranında tarayıcı kuruluma izin vermez. Yukarıdaki "Ayrı Sekmede Aç" butonuna basıp oradan yükle.';
+    }
     return;
   }
-  if (pwaDeferredPrompt) {
+  if (isInAppBrowser()) {
+    if (durum) {
+      durum.style.display = 'block';
+      durum.innerText = 'Önce sağ üst menüden Chrome veya Safari tarayıcısında aç, ardından tekrar bas.';
+    }
+    return;
+  }
+  // Already installed or browser suppressed prompt: perform a real in-place force update preserving user login & progress
+  await pwaGuncelleVeYenile(durum);
+}
+
+async function pwaLinkKopyala() {
+  var url = window.location.origin + '/';
+  try {
+    await navigator.clipboard.writeText(url);
+    var msg = document.getElementById('pwaKopyaBilgi');
+    if (msg) msg.innerText = '✅ Link kopyalandı! Chrome veya Safari adres çubuğuna yapıştırıp aç.';
+  } catch (e) {
+    var msg2 = document.getElementById('pwaKopyaBilgi');
+    if (msg2) msg2.innerText = url;
+  }
+}
+
+async function pwaKurTikla() {
+  var promptEvent = pwaDeferredPrompt || window.__pwaDeferredPrompt || null;
+  if (promptEvent) {
     try {
-      pwaDeferredPrompt.prompt();
-      var choice = await pwaDeferredPrompt.userChoice;
+      await promptEvent.prompt();
+      var choice = await promptEvent.userChoice;
       pwaDeferredPrompt = null;
+      window.__pwaDeferredPrompt = null;
       if (choice && choice.outcome === 'accepted') {
         pwaKurButonuGuncelle();
       }
       return;
-    } catch (e) {}
+    } catch (e) {
+      pwaDeferredPrompt = null;
+      window.__pwaDeferredPrompt = null;
+    }
+  }
+  if (isStandaloneMode()) {
+    pwaModalAc(
+      '<p>✅ Uygulama zaten cihazında kurulu.</p>' +
+      '<p style="font-size:13px">Aşağıdaki <b>"📲 PWA Olarak Yükle / Güncelle"</b> butonuna basarak tüm önbelleği temizleyip en güncel sürümü yeniden yükleyebilirsin (girişin ve ilerlemen silinmez).</p>'
+    );
+    return;
+  }
+  var inIframe = false;
+  try { inIframe = window.self !== window.top; } catch (e) { inIframe = true; }
+  var appUrl = window.location.origin + '/';
+  if (inIframe) {
+    pwaModalAc(
+      '<p><b>⚠️ Önizleme Ekranında "Kur" Çalışmaz</b></p>' +
+      '<p>Tarayıcılar güvenlik nedeniyle önizleme penceresi içinden uygulama kurulumuna izin vermez.</p>' +
+      '<p>Uygulamayı kendi tarayıcı sekmesinde açarak kurabilirsin:</p>' +
+      '<a class="btn" href="' + appUrl + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;background:#5b4ce6;color:#fff">↗️ Uygulamayı Ayrı Sekmede Aç</a>' +
+      '<button class="btn y" type="button" onclick="pwaLinkKopyala()">📋 Uygulama Linkini Kopyala</button>' +
+      '<p id="pwaKopyaBilgi" style="font-size:12px;font-weight:bold;color:#059669;margin:8px 0 0;text-align:center"></p>'
+    );
+    return;
+  }
+  if (isInAppBrowser()) {
+    pwaModalAc(
+      '<p><b>⚠️ Uygulama İçi Tarayıcıdasın</b></p>' +
+      '<p>WhatsApp veya sosyal medya içi tarayıcıdan kurulum yapılamaz. Sağ üstteki menüden <b>"Tarayıcıda Aç" (Chrome / Safari)</b> seçeneğine bas, sonra kurulum yap.</p>' +
+      '<button class="btn y" type="button" onclick="pwaLinkKopyala()">📋 Uygulama Linkini Kopyala</button>' +
+      '<p id="pwaKopyaBilgi" style="font-size:12px;font-weight:bold;color:#059669;margin:8px 0 0;text-align:center"></p>'
+    );
+    return;
   }
   if (isIosCihaz()) {
     pwaModalAc(
@@ -3876,7 +4236,8 @@ async function pwaKurTikla() {
       '<li>Alt menüdeki <b>Paylaş (⬆️)</b> simgesine dokun.</li>' +
       '<li>Aşağı kaydırıp <b>"Ana Ekrana Ekle" (Add to Home Screen)</b> seçeneğine bas.</li>' +
       '<li>Sağ üstteki <b>Ekle</b> butonuna dokun — uygulama ana ekranında hazır!</li>' +
-      '</ol>'
+      '</ol>' +
+      '<p style="font-size:12px;opacity:.85;margin-top:8px">Kurulu sürümü yenilemek için aşağıdaki <b>"📲 PWA Olarak Yükle / Güncelle"</b> butonuna basabilirsin (girişin silinmez).</p>'
     );
   } else {
     pwaModalAc(
@@ -3884,7 +4245,7 @@ async function pwaKurTikla() {
       '<ol style="padding-left:18px">' +
       '<li>Tarayıcının sağ üstündeki <b>⋮ Menü</b> (veya adres çubuğundaki yükleme ikonu) simgesine bas.</li>' +
       '<li><b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> seçeneğini seç.</li>' +
-      '<li>Uygulama ikonu telefonuna eklenecek ve çevrimdışı da açılacaktır.</li>' +
+      '<li>Uygulama zaten kuruluysa aşağıdaki <b>"📲 PWA Olarak Yükle / Güncelle"</b> butonuna basarak en son sürümü yeniden yükleyebilirsin (girişin ve ilerlemen silinmez).</li>' +
       '</ol>'
     );
   }
@@ -3896,13 +4257,22 @@ function offlineDurumGuncelle() {
 }
 
 function pwaBaslat() {
+  if (window.__pwaDeferredPrompt) {
+    pwaDeferredPrompt = window.__pwaDeferredPrompt;
+  }
+  window.__pwaPromptHazir = function (e) {
+    pwaDeferredPrompt = e;
+    pwaKurButonuGuncelle();
+  };
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     pwaDeferredPrompt = e;
+    window.__pwaDeferredPrompt = e;
     pwaKurButonuGuncelle();
   });
   window.addEventListener('appinstalled', function () {
     pwaDeferredPrompt = null;
+    window.__pwaDeferredPrompt = null;
     pwaKurButonuGuncelle();
   });
   window.addEventListener('online', offlineDurumGuncelle);
@@ -3936,8 +4306,13 @@ async function oturumuGeriYukle() {
     }
   } catch (e) {}
 
-  // If URL carries an explicit invite or recovery parameter, open login modal appropriately
-  if (urlDavet || urlKurtar) {
+  var otBilgi = ogrenciOturumOku();
+  var kayitliOturum = otBilgi.oturum;
+  var kayitliDavetKod = otBilgi.kod;
+  var temizUrlDavet = temizleKod(urlDavet).toUpperCase();
+
+  // If URL carries recovery or a different invite code, open login modal appropriately
+  if (urlKurtar || (temizUrlDavet && !(kayitliOturum === 'ogrenci' && kayitliDavetKod === temizUrlDavet))) {
     document.documentElement.classList.remove('oturum-hazir');
     if (ekran) ekran.style.display = 'flex';
     await yoneticiDurumYukle();
@@ -3945,18 +4320,12 @@ async function oturumuGeriYukle() {
     return;
   }
 
-  var kayitliOturum = '';
-  var kayitliDavetKod = '';
-  try {
-    kayitliOturum = sessionStorage.getItem('mrt_oturum') || '';
-    kayitliDavetKod = sessionStorage.getItem('mrt_davet_kod') || '';
-  } catch (e) {}
-
-  // 0) Fast synchronous UI restore for invited student returning from sozluk.html
+  // 0) Fast synchronous UI restore for remembered student on phone, tablet, or computer
   if (kayitliOturum === 'ogrenci' && kayitliDavetKod) {
     isAdmin = false;
     adminToken = '';
     girisYapildi = true;
+    ogrenciOturumKaydet(kayitliDavetKod);
     davetiyeButonSil();
     if (ekran) ekran.style.display = 'none';
     document.documentElement.classList.remove('oturum-hazir');
@@ -3972,12 +4341,12 @@ async function oturumuGeriYukle() {
     goster(sonSayfa);
     davetHeartbeatBaslat(kayitliDavetKod);
 
-    // Background validation against server (revokes only if code was deleted/invalidated/paused)
+    // Background validation against server (revokes ONLY if code was deleted/paused or device removed by admin)
     try {
       var kResp = await fetch('/api/davet-dogrula', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kod: kayitliDavetKod, cihazId: getCihazId(), silentCheck: true })
+        body: JSON.stringify({ kod: kayitliDavetKod, cihazId: getCihazId(), cihazHint: getCihazHint(), silentCheck: true })
       });
       if (kResp.status === 400 || kResp.status === 401 || kResp.status === 403) {
         var kErrMsg = 'Davetiye kodunuz artik gecerli degil veya silinmis.';
@@ -3987,14 +4356,13 @@ async function oturumuGeriYukle() {
         } catch (e) {}
         davetHeartbeatDurdur();
         girisYapildi = false;
-        try {
-          sessionStorage.removeItem('mrt_oturum');
-          sessionStorage.removeItem('mrt_davet_kod');
-        } catch (e) {}
+        ogrenciOturumSil();
         if (ekran) ekran.style.display = 'flex';
         var davetHataEl = document.getElementById('davetHata');
         if (davetHataEl) davetHataEl.innerText = kErrMsg;
         yoneticiDurumYukle();
+      } else if (kResp.ok) {
+        await ilerlemeBulutSenkronla(kayitliDavetKod);
       }
     } catch (e) {}
     return;
